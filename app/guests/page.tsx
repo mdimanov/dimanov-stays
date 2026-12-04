@@ -1,7 +1,9 @@
 "use client";
 
 import BrandHeader from "@/components/BrandHeader";
-import { useEffect, useState } from "react";
+import ConfirmModal from "@/components/ConfirmModal";
+import { TrashIcon } from "@heroicons/react/24/outline";
+import { useCallback, useEffect, useState } from "react";
 
 type Guest = {
   id: string;
@@ -18,6 +20,9 @@ type Guest = {
 export default function GuestsPage() {
   const [guests, setGuests] = useState<Guest[]>([]);
   const [filterApartment, setFilterApartment] = useState<string>("all");
+  const [guestToDelete, setGuestToDelete] = useState<Guest | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/guests")
@@ -31,6 +36,33 @@ export default function GuestsPage() {
     filterApartment === "all"
       ? guests
       : guests.filter((g) => g.apartment === filterApartment);
+
+  const closeDeleteModal = useCallback(() => {
+    if (deleting) return;
+    setGuestToDelete(null);
+    setDeleteError(null);
+  }, [deleting]);
+
+  const confirmDelete = async () => {
+    if (!guestToDelete) return;
+
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(
+        `/api/guests?id=${encodeURIComponent(guestToDelete.id)}`,
+        { method: "DELETE" },
+      );
+      if (!res.ok) throw new Error("Delete failed");
+      setGuests((prev) => prev.filter((g) => g.id !== guestToDelete.id));
+      setGuestToDelete(null);
+    } catch (err) {
+      console.error(err);
+      setDeleteError("Неуспешно изтриване. Опитайте отново.");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <>
@@ -67,12 +99,15 @@ export default function GuestsPage() {
                 <th className="px-4 py-2">Гражданство</th>
                 <th className="px-4 py-2">Апартамент</th>
                 <th className="px-4 py-2">Добавен на</th>
+                <th className="px-4 py-2">
+                  <span className="sr-only">Действия</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {filteredGuests.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="text-center p-4 text-muted">
+                  <td colSpan={9} className="text-center p-4 text-muted">
                     Не са открити гости
                   </td>
                 </tr>
@@ -115,6 +150,15 @@ export default function GuestsPage() {
                         ? new Date(guest.createdAt).toLocaleDateString("en-GB")
                         : "-"}
                     </td>
+                    <td className="px-4 py-2 text-center">
+                      <button
+                        onClick={() => setGuestToDelete(guest)}
+                        aria-label={`Изтрий ${guest.fullName}`}
+                        className="cursor-pointer rounded-full p-2 text-muted transition hover:bg-brand-soft hover:text-brand"
+                      >
+                        <TrashIcon className="h-5 w-5" />
+                      </button>
+                    </td>
                   </tr>
                 ))
               )}
@@ -122,6 +166,26 @@ export default function GuestsPage() {
           </table>
         </div>
       </main>
+
+      <ConfirmModal
+        open={guestToDelete !== null}
+        title="Изтриване на гост"
+        message={
+          <>
+            Сигурни ли сте, че искате да изтриете{" "}
+            <strong className="font-semibold text-foreground">
+              {guestToDelete?.fullName ?? ""}
+            </strong>
+            ?<p className="block">Това действие не може да бъде отменено.</p>
+          </>
+        }
+        confirmLabel={deleting ? "Изтриване..." : "Изтрий"}
+        cancelLabel="Отказ"
+        loading={deleting}
+        error={deleteError}
+        onConfirm={confirmDelete}
+        onCancel={closeDeleteModal}
+      />
     </>
   );
 }

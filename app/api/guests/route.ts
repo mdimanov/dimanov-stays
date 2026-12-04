@@ -6,9 +6,18 @@ export async function POST(req: NextRequest) {
     const data = await req.json();
 
     // Basic validation
-    const requiredFields = ["fullName", "birthDate", "sex", "apartment"];
+    const isBulgarian = data.citizenship === "Българин";
+    const requiredFields = [
+      "fullName",
+      "idNumber",
+      "birthDate",
+      "citizenship",
+      "sex",
+      "apartment",
+      ...(isBulgarian ? ["egn"] : []),
+    ];
     for (const field of requiredFields) {
-      if (!data[field]) {
+      if (typeof data[field] !== "string" || !data[field].trim()) {
         return NextResponse.json(
           { error: `${field} is required` },
           { status: 400 }
@@ -27,6 +36,32 @@ export async function POST(req: NextRequest) {
     console.error("Firestore Admin Error:", err);
     return NextResponse.json(
       { error: "Failed to save guest" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const id = req.nextUrl.searchParams.get("id");
+
+    if (!id || id.includes("/")) {
+      return NextResponse.json({ error: "id is required" }, { status: 400 });
+    }
+
+    const docRef = db.collection("guests").doc(id);
+    const doc = await docRef.get();
+
+    if (!doc.exists) {
+      return NextResponse.json({ error: "Guest not found" }, { status: 404 });
+    }
+
+    await docRef.delete();
+    return NextResponse.json({ id });
+  } catch (err) {
+    console.error("Firestore Admin Error:", err);
+    return NextResponse.json(
+      { error: "Failed to delete guest" },
       { status: 500 }
     );
   }

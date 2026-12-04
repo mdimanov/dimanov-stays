@@ -27,21 +27,38 @@ export default function GuestForm({
 }: GuestFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  // Validity is tied to the language, because the visible fields differ per language
+  const [valid, setValid] = useState({ lang, ok: false });
+  const isValid = valid.lang === lang && valid.ok;
+
+  const checkValid = (form: HTMLFormElement) => {
+    const fields =
+      lang === "bg"
+        ? ["fullName", "idNumber", "egn", "birthDate", "sex"]
+        : ["fullName", "idNumber", "citizenship", "birthDate", "sex"];
+    const data = new FormData(form);
+    return fields.every((name) => {
+      const value = data.get(name);
+      return typeof value === "string" && value.trim() !== "";
+    });
+  };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (loading || !checkValid(e.currentTarget)) return;
     setLoading(true);
 
     const form = e.currentTarget; // save form reference
 
     const formData = new FormData(form);
+    const field = (name: string) => String(formData.get(name) ?? "").trim();
     const guest = {
-      fullName: formData.get("fullName"),
-      egn: formData.get("egn"),
-      idNumber: formData.get("idNumber"),
-      birthDate: formData.get("birthDate"),
-      citizenship: lang === "bg" ? "Българин" : formData.get("citizenship"),
-      sex: formData.get("sex"),
+      fullName: field("fullName"),
+      egn: field("egn"),
+      idNumber: field("idNumber"),
+      birthDate: field("birthDate"),
+      citizenship: lang === "bg" ? "Българин" : field("citizenship"),
+      sex: field("sex"),
       apartment,
     };
 
@@ -57,6 +74,7 @@ export default function GuestForm({
 
         // Only reset if form exists
         if (form) form.reset();
+        setValid({ lang, ok: false });
         setLoading(false);
       } else {
         setCurrentGuestIndex(1); // reset current guest index after submitting the form
@@ -71,12 +89,21 @@ export default function GuestForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <h2 className="text-xl font-semibold">
-        {lang === "bg"
-          ? `Адресна карта – Гост ${currentGuestIndex} от ${totalGuests}`
-          : `Personal Information – Guest ${currentGuestIndex} of ${totalGuests}`}
-      </h2>
+    <form
+      onSubmit={handleSubmit}
+      onChange={(e) => setValid({ lang, ok: checkValid(e.currentTarget) })}
+      className="space-y-4"
+    >
+      <div>
+        <h2 className="text-xl font-semibold">
+          {lang === "bg" ? "Адресна карта" : "Personal Information"}
+        </h2>
+        <p className="mt-0.5 text-sm font-medium text-muted">
+          {lang === "bg"
+            ? `Гост ${currentGuestIndex} от ${totalGuests}`
+            : `Guest ${currentGuestIndex} of ${totalGuests}`}
+        </p>
+      </div>
 
       {/* Full Name */}
       <input
@@ -162,10 +189,18 @@ export default function GuestForm({
         </div>
       </div>
 
+      {!isValid && (
+        <p className="text-center text-xs text-muted">
+          {lang === "bg"
+            ? "Всички полета са задължителни"
+            : "All fields are required"}
+        </p>
+      )}
+
       <button
         type="submit"
-        disabled={loading}
-        className="flex items-center justify-center gap-2 rounded-xl bg-brand px-8 py-3.5 text-[15px] font-semibold text-brand-contrast shadow-brand transition-all hover:bg-brand-hover active:scale-[0.98] disabled:opacity-60 cursor-pointer w-full"
+        disabled={loading || !isValid}
+        className="flex items-center justify-center gap-2 rounded-xl bg-brand px-8 py-3.5 text-[15px] font-semibold text-brand-contrast shadow-brand transition-all enabled:hover:bg-brand-hover enabled:active:scale-[0.98] enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 w-full"
       >
         {loading
           ? lang === "bg"

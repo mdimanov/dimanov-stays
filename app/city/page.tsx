@@ -14,10 +14,12 @@ export default function CityPage() {
         {propertyInfo.city.sights[lang].map((sight) => (
           <li
             key={sight}
-            className="flex items-center gap-3 rounded-xl border border-line p-4"
+            className="flex items-center gap-4 rounded-xl border border-line p-3.5"
           >
-            <MapPinIcon className="h-6 w-6 text-brand" />
-            <span className="font-medium">{sight}</span>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+              <MapPinIcon className="h-6 w-6" aria-hidden />
+            </span>
+            <span className="text-sm font-medium">{sight}</span>
           </li>
         ))}
       </ul>
