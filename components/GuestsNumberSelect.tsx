@@ -45,11 +45,11 @@ export default function GuestNumberSelect({
               }`}
           >
             {num === 1 ? (
-              <UserIcon className="w-7 h-7 text-brand mb-1" aria-hidden />
+              <UserIcon className="w-5 h-5 text-brand mb-1" aria-hidden />
             ) : (
-              <UsersIcon className="w-7 h-7 text-brand mb-1" aria-hidden />
+              <UsersIcon className="w-5 h-5 text-brand mb-1" aria-hidden />
             )}
-            <span className="font-semibold text-sm whitespace-nowrap">
+            <span className="font-semibold text-xs whitespace-nowrap">
               {lang === "bg"
                 ? `${num} ${num > 1 ? "гости" : "гост"}`
                 : `${num} Guest${num > 1 ? "s" : ""}`}

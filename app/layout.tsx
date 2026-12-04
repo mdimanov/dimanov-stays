@@ -37,7 +37,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
-      <body className="pb-24">
+      <body className="flex min-h-dvh flex-col pb-24">
         <Suspense fallback={null}>
           <ThemeProvider attribute="class" defaultTheme="system">
             <LangProvider>

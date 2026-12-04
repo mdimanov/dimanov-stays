@@ -10,7 +10,7 @@ export default function InfoPage({ title, children }: InfoPageProps) {
   return (
     <>
       <BrandHeader />
-      <main className="min-h-[calc(100vh-4rem)] bg-background p-4 sm:py-10 flex justify-center">
+      <main className="flex flex-1 justify-center bg-background p-4 sm:py-10">
         <div className="w-full max-w-lg h-fit rounded-2xl border border-line bg-surface px-6 py-8 shadow-card">
           <h1 className="text-3xl font-extrabold tracking-tight text-center mb-6">
             {title}

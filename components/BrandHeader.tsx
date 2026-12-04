@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { HomeModernIcon } from "@heroicons/react/24/solid";
 import ThemeToggle from "./ThemeToggle";
+import LangToggle from "./LangToggle";
 import { useAppHref } from "@/lib/useAppHref";
 
 export default function BrandHeader() {
@@ -20,7 +21,10 @@ export default function BrandHeader() {
             dimanov<span className="text-foreground">stays</span>
           </span>
         </Link>
-        <ThemeToggle />
+        <div className="flex items-center gap-4">
+          <LangToggle />
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

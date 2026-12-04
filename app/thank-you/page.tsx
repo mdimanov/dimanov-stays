@@ -9,7 +9,7 @@ export default function ThankYouPage() {
   return (
     <>
       <BrandHeader />
-      <main className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-background p-6">
+      <main className="flex flex-1 items-center justify-center bg-background p-6">
         <div className="max-w-lg w-full bg-surface border border-line rounded-2xl shadow-card p-10 text-center">
           <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-brand text-brand-contrast shadow-brand">
             <CheckIcon className="h-9 w-9" />

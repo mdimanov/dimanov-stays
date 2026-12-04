@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Welcome from "@/components/Welcome";
-import CitizenshipSelect from "@/components/CitizenshipSelect";
 import BrandHeader from "@/components/BrandHeader";
 import GuestNumberSelect from "@/components/GuestsNumberSelect";
 import GuestForm from "@/components/GuestForm";
@@ -12,7 +11,7 @@ import { useApartment } from "./context/ApartmentContext";
 
 export default function Home() {
   const searchParams = useSearchParams();
-  const { lang, setLang } = useLang();
+  const { lang } = useLang();
   const { apartment, setApartment } = useApartment();
 
   const initialGuests = parseInt(searchParams.get("guests") || "1", 10);
@@ -40,7 +39,6 @@ export default function Home() {
             apartment={apartment}
             setApartment={setApartment}
           />
-          <CitizenshipSelect lang={lang} setLang={setLang} />
           <GuestNumberSelect
             lang={lang}
             selectedGuests={selectedGuests}

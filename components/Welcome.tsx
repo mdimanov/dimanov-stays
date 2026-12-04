@@ -1,5 +1,21 @@
+import Image from "next/image";
 import { Apartment, Lang } from "@/app/types";
+import { CheckCircleIcon } from "@heroicons/react/24/solid";
+import { ClipboardDocumentCheckIcon } from "@heroicons/react/24/outline";
 import { useRouter, useSearchParams } from "next/navigation";
+
+const apartments = [
+  {
+    value: Apartment.Delux,
+    name: "Dimanov 1 Delux",
+    image: "/appartments/delux.jpg",
+  },
+  {
+    value: Apartment.Downtown,
+    name: "Dimanov 2 Downtown",
+    image: "/appartments/downtown.jpg",
+  },
+];
 
 type WelcomeProps = {
   lang: Lang;
@@ -29,14 +45,30 @@ export default function Welcome({
         {lang === "bg" ? "Добре дошли!" : "Welcome!"}
       </h1>
 
-      <div className="text-center text-muted">
-        <p className="text-sm pb-2">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-4 rounded-xl bg-brand-soft p-4">
+          <ClipboardDocumentCheckIcon
+            className="h-6 w-6 shrink-0 text-brand"
+            aria-hidden
+          />
+          <p className="text-[13px] leading-snug text-foreground">
           {lang === "bg"
-            ? "За да бъде престоят Ви напълно спокоен и приятен, Министерството на туризма на България изисква да регистрираме данните на всеки гост. Моля, отделете минутка да попълните информацията по-долу."
-            : "To ensure a smooth and pleasant stay, the Bulgarian Ministry of Tourism requires us to register the details of every guest. Please take a quick moment to fill in the information below."}
-        </p>
+            ? (
+              <>
+                За да бъде престоят Ви напълно спокоен и приятен, Министерството на туризма на България изисква да регистрираме данните на всеки гост. Моля, отделете минутка да попълните информацията по-долу.{" "}
+                <strong className="font-bold">Предоставянето на данни за всички гости е задължително.</strong>
+              </>
+            )
+            : (
+              <>
+                To ensure a smooth and pleasant stay, the Bulgarian Ministry of Tourism requires us to register the details of every guest. Please take a quick moment to fill in the information below.{" "}
+                <strong className="font-bold">Providing the details of every guest is mandatory.</strong>
+              </>
+            )}
+          </p>
+        </div>
 
-        <p className="text-sm pb-4">
+        <p className="text-center text-sm text-muted">
           {lang === "bg"
             ? "Благодарим Ви, че ни помагате да направим Вашето посещение още по-приятно! 🌟"
             : "Thank you for helping us keep everything running perfectly during your visit! 🌟"}
@@ -47,42 +79,55 @@ export default function Welcome({
         <h2 className="text-xl font-semibold mb-2">
           {lang === "bg" ? "Вашият апартамент" : "Your Apartment"}
         </h2>
-        <div className="relative w-full">
-          <select
-            value={apartment ?? ""}
-            onChange={(e) => handleSelect(e.target.value as Apartment)}
-            className="
-            w-full
-            border border-line
-            rounded-xl p-3.5 pr-10
-            bg-surface
-            text-foreground
-            focus:outline-none focus:border-foreground focus:ring-2 focus:ring-brand/30
-            appearance-none
-            cursor-pointer
-            transition
-          "
-          >
-            <option value={Apartment.Delux}>Dimanov 1 Delux</option>
-            <option value={Apartment.Downtown}>Dimanov 2 Downtown</option>
-          </select>
-
-          {/* Custom Arrow */}
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-            <svg
-              className="w-5 h-5 text-muted"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M19 9l-7 7-7-7"
-              />
-            </svg>
-          </div>
+        <div
+          role="radiogroup"
+          aria-label={lang === "bg" ? "Вашият апартамент" : "Your Apartment"}
+          className="grid grid-cols-2 gap-3"
+        >
+          {apartments.map(({ value, name, image }) => {
+            const selected = apartment === value;
+            return (
+              <label
+                key={value}
+                className={`group relative cursor-pointer overflow-hidden rounded-xl border bg-surface transition focus-within:ring-2 focus-within:ring-brand/40 ${
+                  selected
+                    ? "border-brand ring-1 ring-brand"
+                    : "border-line hover:border-foreground"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="apartment"
+                  value={value}
+                  checked={selected}
+                  onChange={() => handleSelect(value)}
+                  className="sr-only"
+                />
+                <div className="relative aspect-4/3 w-full">
+                  <Image
+                    src={image}
+                    alt={name}
+                    fill
+                    sizes="(min-width: 512px) 224px, 45vw"
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  {selected && (
+                    <CheckCircleIcon
+                      className="absolute right-2 top-2 h-7 w-7 rounded-full bg-surface text-brand"
+                      aria-hidden
+                    />
+                  )}
+                </div>
+                <div
+                  className={`px-3 py-2.5 text-center text-sm font-semibold ${
+                    selected ? "bg-brand-soft text-brand" : "text-foreground"
+                  }`}
+                >
+                  {name}
+                </div>
+              </label>
+            );
+          })}
         </div>
       </div>
     </>

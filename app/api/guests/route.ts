@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/firebaseAdmin";
+import { hasGuestsAccess } from "@/lib/guestsAccess";
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,7 +21,7 @@ export async function POST(req: NextRequest) {
       if (typeof data[field] !== "string" || !data[field].trim()) {
         return NextResponse.json(
           { error: `${field} is required` },
-          { status: 400 }
+          { status: 400 },
         );
       }
     }
@@ -36,12 +37,16 @@ export async function POST(req: NextRequest) {
     console.error("Firestore Admin Error:", err);
     return NextResponse.json(
       { error: "Failed to save guest" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
 export async function DELETE(req: NextRequest) {
+  if (!hasGuestsAccess(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const id = req.nextUrl.searchParams.get("id");
 
@@ -62,12 +67,16 @@ export async function DELETE(req: NextRequest) {
     console.error("Firestore Admin Error:", err);
     return NextResponse.json(
       { error: "Failed to delete guest" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  if (!hasGuestsAccess(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const snapshot = await db
       .collection("guests")
@@ -80,7 +89,7 @@ export async function GET() {
     console.error("Firestore Admin Error:", err);
     return NextResponse.json(
       { error: "Failed to fetch guests" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
