@@ -1,9 +1,17 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { LangProvider } from "./context/LangContext";
+import { ApartmentProvider } from "./context/ApartmentContext";
+import BottomNav from "@/components/BottomNav";
 
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-inter",
+});
 
 export const metadata: Metadata = {
   title: "Dimanov Apartments",
@@ -28,11 +36,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <body className="pb-24">
         <Suspense fallback={null}>
           <ThemeProvider attribute="class" defaultTheme="system">
-            <LangProvider>{children}</LangProvider>
+            <LangProvider>
+              <ApartmentProvider>
+                {children}
+                <BottomNav />
+              </ApartmentProvider>
+            </LangProvider>
           </ThemeProvider>
         </Suspense>
       </body>

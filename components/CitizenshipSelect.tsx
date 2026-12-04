@@ -26,15 +26,19 @@ export default function CitizenshipSelect({
 
   return (
     <div>
-      <h2 className="text-xl font-bold mb-2">
+      <h2 className="text-xl font-semibold mb-2">
         {lang === "bg" ? "Националност" : "Nationality"}
       </h2>
       <div className="flex gap-4 justify-center">
         <button
           onClick={() => handleSelect("bg")}
-          className={`flex flex-col items-center w-full border border-indigo-500 rounded-lg p-4 
-            hover:bg-indigo-50 dark:hover:bg-indigo-700 transition cursor-pointer
-            ${lang === "bg" ? "bg-indigo-100 dark:bg-indigo-800" : ""}`}
+          className={`flex flex-col items-center w-full border rounded-xl p-4 transition cursor-pointer
+            hover:border-foreground
+            ${
+              lang === "bg"
+                ? "border-brand bg-brand-soft ring-1 ring-brand"
+                : "border-line bg-surface"
+            }`}
         >
           <Image
             width={90}
@@ -47,9 +51,13 @@ export default function CitizenshipSelect({
         </button>
         <button
           onClick={() => handleSelect("en")}
-          className={`flex flex-col items-center w-full border border-indigo-500 rounded-lg p-4 
-     hover:bg-indigo-50 dark:hover:bg-indigo-700 transition cursor-pointer
-     ${lang === "en" ? "bg-indigo-100 dark:bg-indigo-800" : ""}`}
+          className={`flex flex-col items-center w-full border rounded-xl p-4 transition cursor-pointer
+            hover:border-foreground
+            ${
+              lang === "en"
+                ? "border-brand bg-brand-soft ring-1 ring-brand"
+                : "border-line bg-surface"
+            }`}
         >
           <Image
             width={90}

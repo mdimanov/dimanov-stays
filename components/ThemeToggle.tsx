@@ -9,17 +9,11 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-      className="fixed cursor-pointer top-4 right-4 p-2 rounded-full bg-indigo-500 text-white shadow-lg hover:bg-indigo-600 transition"
+      className="cursor-pointer p-2.5 rounded-full bg-brand text-brand-contrast shadow-brand hover:bg-brand-hover transition"
       aria-label="Toggle Theme"
-      suppressHydrationWarning
     >
-      <span suppressHydrationWarning>
-        {resolvedTheme === "dark" ? (
-          <SunIcon className="w-6 h-6" />
-        ) : (
-          <MoonIcon className="w-6 h-6" />
-        )}
-      </span>
+      <SunIcon className="w-5 h-5 hidden dark:block" />
+      <MoonIcon className="w-5 h-5 block dark:hidden" />
     </button>
   );
 }

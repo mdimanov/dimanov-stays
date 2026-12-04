@@ -2,7 +2,11 @@
 
 import { Lang, Apartment } from "@/app/types";
 import { FormEvent, useState } from "react";
+import { ArrowRightIcon, CheckIcon } from "@heroicons/react/24/solid";
 import { useRouter } from "next/navigation";
+
+const inputClass =
+  "w-full rounded-xl border border-line bg-brand-soft text-foreground placeholder:text-muted p-3.5 focus:border-foreground focus:ring-2 focus:ring-brand/30 focus:outline-none transition";
 
 type GuestFormProps = {
   lang: Lang;
@@ -60,7 +64,7 @@ export default function GuestForm({
       }
     } else {
       alert(
-        lang === "bg" ? "Неуспешно изпращане" : "Failed to submit guest info"
+        lang === "bg" ? "Неуспешно изпращане" : "Failed to submit guest info",
       );
       setLoading(false);
     }
@@ -68,7 +72,7 @@ export default function GuestForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <h2 className="text-xl font-bold">
+      <h2 className="text-xl font-semibold">
         {lang === "bg"
           ? `Адресна карта – Гост ${currentGuestIndex} от ${totalGuests}`
           : `Personal Information – Guest ${currentGuestIndex} of ${totalGuests}`}
@@ -80,7 +84,7 @@ export default function GuestForm({
         name="fullName"
         placeholder={lang === "bg" ? "Пълно име" : "Full name"}
         required
-        className="w-full border border-indigo-500 dark:bg-gray-700 dark:text-gray-100 p-3 rounded-lg focus:ring focus:outline-none"
+        className={inputClass}
       />
 
       {/* ID / Document Number */}
@@ -89,7 +93,7 @@ export default function GuestForm({
         name="idNumber"
         placeholder={lang === "bg" ? "Лична карта №" : "Document number"}
         required
-        className="w-full border border-indigo-500 dark:bg-gray-700 dark:text-gray-100 p-3 rounded-lg focus:ring focus:outline-none"
+        className={inputClass}
       />
 
       {/* Citizenship input only for foreign */}
@@ -99,7 +103,7 @@ export default function GuestForm({
           name="citizenship"
           placeholder="Citizenship"
           required
-          className="w-full border border-indigo-500 dark:bg-gray-700 dark:text-gray-100 p-3 rounded-lg focus:ring focus:outline-none"
+          className={inputClass}
         />
       )}
 
@@ -110,7 +114,7 @@ export default function GuestForm({
           name="egn"
           placeholder="ЕГН"
           required
-          className="w-full border border-indigo-500 dark:bg-gray-700 dark:text-gray-100 p-3 rounded-lg focus:ring focus:outline-none"
+          className={inputClass}
         />
       )}
 
@@ -124,7 +128,7 @@ export default function GuestForm({
             type="date"
             name="birthDate"
             required
-            className="w-full border border-indigo-500 dark:bg-gray-700 dark:text-gray-100 p-3 rounded-lg focus:ring focus:outline-none"
+            className={`${inputClass} dark:scheme-dark`}
           />
         </div>
 
@@ -139,7 +143,7 @@ export default function GuestForm({
                 name="sex"
                 value="male"
                 required
-                className="accent-indigo-500"
+                className="accent-brand"
               />
               <span>{lang === "bg" ? "Мъж" : "Male"}</span>
             </label>
@@ -150,7 +154,7 @@ export default function GuestForm({
                 name="sex"
                 value="female"
                 required
-                className="accent-indigo-500"
+                className="accent-brand"
               />
               <span>{lang === "bg" ? "Жена" : "Female"}</span>
             </label>
@@ -161,19 +165,26 @@ export default function GuestForm({
       <button
         type="submit"
         disabled={loading}
-        className="bg-indigo-500 cursor-pointer text-white px-4 py-2 rounded-lg w-full"
+        className="flex items-center justify-center gap-2 rounded-xl bg-brand px-8 py-3.5 text-[15px] font-semibold text-brand-contrast shadow-brand transition-all hover:bg-brand-hover active:scale-[0.98] disabled:opacity-60 cursor-pointer w-full"
       >
         {loading
           ? lang === "bg"
             ? "Изпращане..."
             : "Submitting..."
           : currentGuestIndex < totalGuests
-          ? lang === "bg"
-            ? "Изпрати и продължи"
-            : "Submit and Next"
-          : lang === "bg"
-          ? "Изпрати и завърши"
-          : "Submit and Finish"}
+            ? lang === "bg"
+              ? "Изпрати и продължи"
+              : "Submit and Next"
+            : lang === "bg"
+              ? "Изпрати и завърши"
+              : "Submit and Finish"}
+
+        {!loading &&
+          (currentGuestIndex < totalGuests ? (
+            <ArrowRightIcon className="w-5 h-5" />
+          ) : (
+            <CheckIcon className="w-5 h-5" />
+          ))}
       </button>
     </form>
   );

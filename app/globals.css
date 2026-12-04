@@ -1,27 +1,64 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* Light theme (default) */
+:root {
+  --background: #f8f6fc;
+  --foreground: #2b2640;
+  --surface: #ffffff;
+  --surface-muted: #f1edf9;
+  --line: #e2dcf0;
+  --muted: #75708a;
+  --brand: #7a67c9;
+  --brand-hover: #6755b5;
+  --brand-soft: #f1edfb;
+  --brand-contrast: #ffffff;
+  --shadow-card: 0 6px 20px rgba(90, 70, 150, 0.1);
+  --shadow-brand: 0 6px 16px rgba(122, 103, 201, 0.3);
+}
+
+/* Dark theme (driven by next-themes `class` attribute) */
+.dark {
+  --background: #15131c;
+  --foreground: #f3f0fa;
+  --surface: #1f1c2b;
+  --surface-muted: #2a2638;
+  --line: #3a3550;
+  --muted: #a8a2bd;
+  --brand: #b9a7f2;
+  --brand-hover: #cfc1f7;
+  --brand-soft: #2b2545;
+  --brand-contrast: #231a45;
+  --shadow-card: 0 6px 20px rgba(0, 0, 0, 0.5);
+  --shadow-brand: 0 6px 16px rgba(185, 167, 242, 0.2);
+}
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-contrast: var(--brand-contrast);
+  --shadow-card: var(--shadow-card);
+  --shadow-brand: var(--shadow-brand);
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+input[type="radio"],
+input[type="checkbox"] {
+  accent-color: var(--brand);
 }
