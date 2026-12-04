@@ -7,12 +7,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 const apartments = [
   {
     value: Apartment.Delux,
-    name: "Dimanov 1 Delux",
+    title: "Dimanov 1",
+    subtitle: "Delux",
     image: "/appartments/delux.jpg",
   },
   {
     value: Apartment.Downtown,
-    name: "Dimanov 2 Downtown",
+    title: "Dimanov 2",
+    subtitle: "Downtown",
     image: "/appartments/downtown.jpg",
   },
 ];
@@ -84,12 +86,12 @@ export default function Welcome({
           aria-label={lang === "bg" ? "Вашият апартамент" : "Your Apartment"}
           className="grid grid-cols-2 gap-3"
         >
-          {apartments.map(({ value, name, image }) => {
+          {apartments.map(({ value, title, subtitle, image }) => {
             const selected = apartment === value;
             return (
               <label
                 key={value}
-                className={`group relative cursor-pointer overflow-hidden rounded-xl border bg-surface transition focus-within:ring-2 focus-within:ring-brand/40 ${
+                className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-surface transition focus-within:ring-2 focus-within:ring-brand/40 ${
                   selected
                     ? "border-brand ring-1 ring-brand"
                     : "border-line hover:border-foreground"
@@ -103,10 +105,10 @@ export default function Welcome({
                   onChange={() => handleSelect(value)}
                   className="sr-only"
                 />
-                <div className="relative aspect-4/3 w-full">
+                <div className="relative aspect-4/3 w-full overflow-hidden">
                   <Image
                     src={image}
-                    alt={name}
+                    alt={`${title} ${subtitle}`}
                     fill
                     sizes="(min-width: 512px) 224px, 45vw"
                     className="object-cover transition-transform duration-300 group-hover:scale-105"
@@ -119,11 +121,12 @@ export default function Welcome({
                   )}
                 </div>
                 <div
-                  className={`px-3 py-2.5 text-center text-sm font-semibold ${
+                  className={`flex flex-1 flex-col items-center justify-center px-3 py-2 text-center text-xs font-semibold leading-tight ${
                     selected ? "bg-brand-soft text-brand" : "text-foreground"
                   }`}
                 >
-                  {name}
+                  <span>{title}</span>
+                  <span className="font-bold">{subtitle}</span>
                 </div>
               </label>
             );

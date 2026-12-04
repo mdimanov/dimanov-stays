@@ -3,6 +3,10 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lang } from "@/app/types";
 import { UserIcon, UsersIcon } from "@heroicons/react/24/outline";
+import {
+  UserIcon as UserIconSolid,
+  UsersIcon as UsersIconSolid,
+} from "@heroicons/react/24/solid";
 
 type GuestNumberSelectProps = {
   lang: Lang;
@@ -26,6 +30,9 @@ export default function GuestNumberSelect({
     router.replace(`?${params.toString()}`, { scroll: false });
   };
 
+  const iconClass = (selected: boolean) =>
+    `w-5 h-5 mb-1 ${selected ? "text-brand-contrast" : "text-brand"}`;
+
   return (
     <div>
       <h2 className="text-xl font-semibold mb-2">
@@ -40,14 +47,20 @@ export default function GuestNumberSelect({
               hover:border-foreground transition cursor-pointer
               ${
                 selectedGuests === num
-                  ? "border-brand bg-brand-soft ring-1 ring-brand"
+                  ? "border-brand bg-brand text-brand-contrast ring-1 ring-brand"
                   : "border-line bg-surface"
               }`}
           >
             {num === 1 ? (
-              <UserIcon className="w-5 h-5 text-brand mb-1" aria-hidden />
+              selectedGuests === num ? (
+                <UserIconSolid className={iconClass(true)} aria-hidden />
+              ) : (
+                <UserIcon className={iconClass(false)} aria-hidden />
+              )
+            ) : selectedGuests === num ? (
+              <UsersIconSolid className={iconClass(true)} aria-hidden />
             ) : (
-              <UsersIcon className="w-5 h-5 text-brand mb-1" aria-hidden />
+              <UsersIcon className={iconClass(false)} aria-hidden />
             )}
             <span className="font-semibold text-xs whitespace-nowrap">
               {lang === "bg"

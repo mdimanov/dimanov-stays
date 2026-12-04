@@ -48,16 +48,4 @@ export const propertyInfo = {
       en: "Lock up at checkout and leave the keys in the safe box",
     },
   ],
-  city: {
-    mapUrl: "https://www.google.com/maps/search/?api=1&query=Burgas+sights",
-    sights: {
-      bg: [
-        "Морската градина",
-        "Бургаско езеро",
-        "Морската гара",
-        "Старата част на града",
-      ],
-      en: ["Sea Garden", "Burgas Lake", "Sea Station", "Old Town"],
-    },
-  },
 } as const;
