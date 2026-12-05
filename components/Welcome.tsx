@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Apartment, Lang } from "@/app/types";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
-import { ClipboardDocumentCheckIcon } from "@heroicons/react/24/outline";
+import { PinIcon } from "@/components/RuleIcons";
 import { useRouter, useSearchParams } from "next/navigation";
 
 const apartments = [
@@ -49,27 +49,22 @@ export default function Welcome({
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-4 rounded-xl bg-brand-soft p-4">
-          <ClipboardDocumentCheckIcon
-            className="h-6 w-6 shrink-0 text-brand"
-            aria-hidden
-          />
-          <p className="text-[13px] leading-snug text-foreground">
-          {lang === "bg"
-            ? (
-              <>
-                За да бъде престоят Ви напълно спокоен и приятен, Министерството на туризма на България изисква да регистрираме данните на всеки гост. Моля, отделете минутка да попълните информацията по-долу.{" "}
-                <strong className="font-bold">Предоставянето на данни за всички гости е задължително.</strong>
-              </>
-            )
-            : (
-              <>
-                To ensure a smooth and pleasant stay, the Bulgarian Ministry of Tourism requires us to register the details of every guest. Please take a quick moment to fill in the information below.{" "}
-                <strong className="font-bold">Providing the details of every guest is mandatory.</strong>
-              </>
-            )}
-          </p>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-brand">
+            <PinIcon className="h-6 w-6" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <span className="block text-base font-bold text-foreground">
+              {lang === "bg"
+                ? "Задължителни лични данни на госта"
+                : "Mandatory personal guest information"}
+            </span>
+            <p className="text-sm font-medium">
+              {lang === "bg"
+                ? "За да бъде престоят Ви напълно спокоен и приятен, Министерството на туризма на България изисква да регистрираме данните на всеки гост."
+                : "To ensure a smooth and pleasant stay, the Bulgarian Ministry of Tourism requires us to register the details of every guest."}
+            </p>
+          </div>
         </div>
-
         <p className="text-center text-sm text-muted">
           {lang === "bg"
             ? "Благодарим Ви, че ни помагате да направим Вашето посещение още по-приятно! 🌟"

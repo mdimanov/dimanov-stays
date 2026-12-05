@@ -32,3 +32,13 @@ export function CigaretteIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+export function PinIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="8" y="2.5" width="8" height="2.5" rx="1" />
+      <path d="M10 5v5.5L7 14.5h10L14 10.5V5" />
+      <path d="M12 14.5v7" />
+    </svg>
+  );
+}
