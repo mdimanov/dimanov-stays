@@ -19,10 +19,10 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Dimanov Apartments",
     description: "Guest Information Portal",
-    url: "https://guest-info-nu.vercel.app/",
+    url: "https://dimanov-stays.vercel.app/",
     images: [
       {
-        url: "https://guest-info-nu.vercel.app/og-image.jpg",
+        url: "https://dimanov-stays.vercel.app/og-image.jpg",
         width: 1200,
         height: 630,
       },
