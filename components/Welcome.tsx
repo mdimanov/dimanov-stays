@@ -56,7 +56,7 @@ export default function Welcome({
             <span className="block text-base font-bold text-foreground">
               {lang === "bg"
                 ? "Задължителни лични данни на госта"
-                : "Mandatory personal guest information"}
+                : "Mandatory"}
             </span>
             <p className="text-sm font-medium">
               {lang === "bg"
