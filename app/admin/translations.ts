@@ -118,7 +118,7 @@ const bg = {
   kpiProfit: "Нетна печалба",
   kpiMargin: "Марж",
   kpiOccupancy: "Средна заетост",
-  kpiStayPrice: "Нетна ср. цена на престой",
+  kpiStayPrice: "Ср. цена на престой",
   profitMargin: (pct: string) =>
     `${pct}% марж – дялът от приходите, който остава като печалба`,
   chartMonthly: "Приходи и разходи по месеци",

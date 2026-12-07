@@ -109,11 +109,14 @@ function ComparisonTable({
         <tr className="text-left text-muted">
           <th className="pb-2 font-medium">{t.compareMetric}</th>
           {columns.map((c) => (
-            <th key={c.key} className="pb-2 text-right font-medium">
-              <span className="inline-flex items-center gap-2">
+            <th
+              key={c.key}
+              className="pb-2 pl-4 text-right font-medium whitespace-nowrap"
+            >
+              <span className="inline-flex items-center gap-2 whitespace-nowrap">
                 <span
                   aria-hidden
-                  className={`h-2.5 w-2.5 rounded-full ${DOT_CLASSES[PROPERTY_COLORS[c.key]]}`}
+                  className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT_CLASSES[PROPERTY_COLORS[c.key]]}`}
                 />
                 {c.label}
               </span>
@@ -128,7 +131,7 @@ function ComparisonTable({
             {row.cells.map((cell, i) => (
               <td
                 key={i}
-                className={`py-2.5 text-right ${
+                className={`py-2.5 pl-4 text-right whitespace-nowrap ${
                   row.best === i ? "font-bold text-brand" : "text-foreground"
                 }`}
               >
