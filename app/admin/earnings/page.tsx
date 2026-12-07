@@ -12,6 +12,7 @@ import AdminTitle from "@/app/admin/AdminTitle";
 import ConfirmModal from "@/components/ConfirmModal";
 import DeleteButton from "@/components/DeleteButton";
 import { useAdminT } from "@/app/admin/translations";
+import { rowYear, yearOptionsOf } from "@/lib/earnings";
 import {
   calcNights,
   EARNINGS_DESCRIPTIONS,
@@ -68,7 +69,7 @@ const fromServer = (e: Earning): Row => ({
   month: e.month,
   description: e.description,
   property: e.property ?? "",
-  amount: e.amount === null ? "" : String(e.amount),
+  amount: e.amount === null ? "" : e.amount.toFixed(2),
   reservation: e.reservation,
   period: e.period,
   accounted: e.accounted,
@@ -121,6 +122,7 @@ export default function EarningsPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [filterProperty, setFilterProperty] = useState("all");
   const [filterMonth, setFilterMonth] = useState("all");
+  const [filterYear, setFilterYear] = useState("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Rows edited since their last save, and a per-row queue so saves run in order
@@ -139,7 +141,7 @@ export default function EarningsPage() {
         if (!res.ok) throw new Error("Failed to load earnings");
 
         const data: Earning[] = await res.json();
-        setRows(data.map(fromServer));
+        setRows(data.map(fromServer).reverse()); // newest first
       } catch (err) {
         if (controller.signal.aborted) return;
         console.error(err);
@@ -201,6 +203,14 @@ export default function EarningsPage() {
       dirtyIds.current.delete(row.id);
       return;
     }
+
+    // Show the amount rounded to 2 decimals, exactly as it is saved
+    const parsed = parseAmount(row.amount);
+    if (parsed !== null && parsed.toFixed(2) !== row.amount) {
+      row = { ...row, amount: parsed.toFixed(2) };
+      const rounded = row;
+      setRows((prev) => prev.map((r) => (r.id === rounded.id ? rounded : r)));
+    }
     saveRow(row);
   };
 
@@ -258,7 +268,8 @@ export default function EarningsPage() {
   const visibleRows = rows.filter(
     (r) =>
       (filterProperty === "all" || r.property === filterProperty) &&
-      (filterMonth === "all" || r.month === filterMonth),
+      (filterMonth === "all" || r.month === filterMonth) &&
+      (filterYear === "all" || rowYear(r.date) === filterYear),
   );
 
   // Only rows that are visible count as selected
@@ -312,15 +323,25 @@ export default function EarningsPage() {
       className?: string;
       placeholder?: string;
       suffix?: string;
+      decimal?: boolean;
     } = {},
   ) => (
     <td className="border border-line p-0">
       <div className="relative">
         <input
           type={options.type ?? "text"}
+          inputMode={options.decimal ? "decimal" : undefined}
           value={row[field]}
           placeholder={options.placeholder}
-          onChange={(e) => updateField(row.id, field, e.target.value)}
+          onChange={(e) =>
+            updateField(
+              row.id,
+              field,
+              options.decimal
+                ? e.target.value.replace(/[^\d.,-]/g, "")
+                : e.target.value,
+            )
+          }
           className={`${inputClass} ${options.suffix ? "pr-7" : ""} ${options.className ?? ""}`}
         />
         {options.suffix && (
@@ -363,6 +384,7 @@ export default function EarningsPage() {
   const numberInput =
     "text-right [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
+  const years = yearOptionsOf(rows.map((r) => r.date));
   const monthOptions = EARNINGS_MONTHS.map((value, i) => ({
     value,
     label: t.months[i],
@@ -406,15 +428,17 @@ export default function EarningsPage() {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
+            // A new row has no date yet, so it belongs to the current year
+            if (filterYear !== "all") setFilterYear(rowYear(""));
             setRows((prev) => [
-              ...prev,
               emptyRow(
                 filterProperty === "all" ? "" : filterProperty,
                 filterMonth === "all" ? "" : filterMonth,
               ),
-            ])
-          }
+              ...prev,
+            ]);
+          }}
           className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-contrast shadow-brand transition hover:bg-brand-hover"
         >
           <PlusIcon className="h-5 w-5" aria-hidden />
@@ -467,6 +491,19 @@ export default function EarningsPage() {
             {monthOptions.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label={t.dashYear}
+            value={filterYear}
+            onChange={(e) => setFilterYear(e.target.value)}
+            className={filterSelectClass}
+          >
+            <option value="all">{t.allYears}</option>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
               </option>
             ))}
           </select>
@@ -558,7 +595,7 @@ export default function EarningsPage() {
                   {selectCell(row, "description", descriptionOptions)}
                   {selectCell(row, "property", propertyOptions)}
                   {textCell(row, "amount", {
-                    type: "number",
+                    decimal: true,
                     suffix: "€",
                     className: numberInput,
                   })}

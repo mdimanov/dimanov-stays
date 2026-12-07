@@ -12,7 +12,12 @@ import AdminTitle from "@/app/admin/AdminTitle";
 import ConfirmModal from "@/components/ConfirmModal";
 import DeleteButton from "@/components/DeleteButton";
 import { useAdminT } from "@/app/admin/translations";
-import { EARNINGS_MONTHS, parseAmount } from "@/lib/earnings";
+import { rowYear, yearOptionsOf } from "@/lib/earnings";
+import {
+  EARNINGS_MONTHS,
+  EARNINGS_PROPERTIES,
+  parseAmount,
+} from "@/lib/earnings";
 import {
   DEFAULT_PAID_BY,
   EXPENSE_CATEGORIES,
@@ -26,6 +31,7 @@ type Row = {
   month: string;
   description: string;
   category: string;
+  property: string;
   amount: string;
   paidBy: string;
   accounted: boolean;
@@ -42,12 +48,14 @@ const newId = () =>
 const emptyRow = (
   paidBy: string = DEFAULT_PAID_BY,
   month: string = "",
+  property: string = "",
 ): Row => ({
   id: newId(),
   date: "",
   month,
   description: "",
   category: "",
+  property,
   amount: "",
   paidBy,
   accounted: false,
@@ -60,7 +68,8 @@ const fromServer = (e: Expense): Row => ({
   month: e.month,
   description: e.description,
   category: e.category,
-  amount: e.amount === null ? "" : String(e.amount),
+  property: e.property ?? "",
+  amount: e.amount === null ? "" : e.amount.toFixed(2),
   paidBy: e.paidBy,
   accounted: e.accounted === true,
   persisted: true,
@@ -69,7 +78,7 @@ const fromServer = (e: Expense): Row => ({
 // The default "Paid by" value doesn't count as content
 const isEmpty = (r: Row) =>
   !r.accounted &&
-  [r.date, r.month, r.description, r.category, r.amount].every(
+  [r.date, r.month, r.description, r.category, r.property, r.amount].every(
     (v) => v.trim() === "",
   ) &&
   r.paidBy === DEFAULT_PAID_BY;
@@ -79,6 +88,7 @@ const toPayload = (r: Row) => ({
   month: r.month.trim(),
   description: r.description.trim(),
   category: r.category,
+  property: r.property,
   amount: parseAmount(r.amount),
   paidBy: r.paidBy,
   accounted: r.accounted,
@@ -104,7 +114,9 @@ export default function ExpensesPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [filterPaidBy, setFilterPaidBy] = useState("all");
+  const [filterProperty, setFilterProperty] = useState("all");
   const [filterMonth, setFilterMonth] = useState("all");
+  const [filterYear, setFilterYear] = useState("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Rows edited since their last save, and a per-row queue so saves run in order
@@ -123,7 +135,7 @@ export default function ExpensesPage() {
         if (!res.ok) throw new Error("Failed to load expenses");
 
         const data: Expense[] = await res.json();
-        setRows(data.map(fromServer));
+        setRows(data.map(fromServer).reverse()); // newest first
       } catch (err) {
         if (controller.signal.aborted) return;
         console.error(err);
@@ -185,6 +197,14 @@ export default function ExpensesPage() {
       dirtyIds.current.delete(row.id);
       return;
     }
+
+    // Show the amount rounded to 2 decimals, exactly as it is saved
+    const parsed = parseAmount(row.amount);
+    if (parsed !== null && parsed.toFixed(2) !== row.amount) {
+      row = { ...row, amount: parsed.toFixed(2) };
+      const rounded = row;
+      setRows((prev) => prev.map((r) => (r.id === rounded.id ? rounded : r)));
+    }
     saveRow(row);
   };
 
@@ -242,7 +262,9 @@ export default function ExpensesPage() {
   const visibleRows = rows.filter(
     (r) =>
       (filterPaidBy === "all" || r.paidBy === filterPaidBy) &&
-      (filterMonth === "all" || r.month === filterMonth),
+      (filterProperty === "all" || r.property === filterProperty) &&
+      (filterMonth === "all" || r.month === filterMonth) &&
+      (filterYear === "all" || rowYear(r.date) === filterYear),
   );
 
   // Only rows that are visible count as selected
@@ -287,14 +309,24 @@ export default function ExpensesPage() {
       type?: string;
       className?: string;
       suffix?: string;
+      decimal?: boolean;
     } = {},
   ) => (
     <td className="border border-line p-0">
       <div className="relative">
         <input
           type={options.type ?? "text"}
+          inputMode={options.decimal ? "decimal" : undefined}
           value={row[field]}
-          onChange={(e) => updateField(row.id, field, e.target.value)}
+          onChange={(e) =>
+            updateField(
+              row.id,
+              field,
+              options.decimal
+                ? e.target.value.replace(/[^\d.,-]/g, "")
+                : e.target.value,
+            )
+          }
           className={`${inputClass} ${options.suffix ? "pr-7" : ""} ${options.className ?? ""}`}
         />
         {options.suffix && (
@@ -337,6 +369,7 @@ export default function ExpensesPage() {
     </td>
   );
 
+  const years = yearOptionsOf(rows.map((r) => r.date));
   const monthOptions = EARNINGS_MONTHS.map((value, i) => ({
     value,
     label: t.months[i],
@@ -348,6 +381,10 @@ export default function ExpensesPage() {
   const paidByOptions = EXPENSE_PAID_BY.map((value) => ({
     value,
     label: value,
+  }));
+  const propertyOptions = EARNINGS_PROPERTIES.map((value) => ({
+    value,
+    label: value === "delux" ? t.propDelux : t.propDowntown,
   }));
 
   return (
@@ -380,15 +417,18 @@ export default function ExpensesPage() {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
+            // A new row has no date yet, so it belongs to the current year
+            if (filterYear !== "all") setFilterYear(rowYear(""));
             setRows((prev) => [
-              ...prev,
               emptyRow(
                 filterPaidBy === "all" ? DEFAULT_PAID_BY : filterPaidBy,
                 filterMonth === "all" ? "" : filterMonth,
+                filterProperty === "all" ? "" : filterProperty,
               ),
-            ])
-          }
+              ...prev,
+            ]);
+          }}
           className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-contrast shadow-brand transition hover:bg-brand-hover"
         >
           <PlusIcon className="h-5 w-5" aria-hidden />
@@ -419,6 +459,19 @@ export default function ExpensesPage() {
         <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
           <span className="font-semibold text-foreground">{t.filterBy}</span>
           <select
+            aria-label={t.colProperty}
+            value={filterProperty}
+            onChange={(e) => setFilterProperty(e.target.value)}
+            className={filterSelectClass}
+          >
+            <option value="all">{t.allProperties}</option>
+            {propertyOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <select
             aria-label={t.colPaidBy}
             value={filterPaidBy}
             onChange={(e) => setFilterPaidBy(e.target.value)}
@@ -444,18 +497,32 @@ export default function ExpensesPage() {
               </option>
             ))}
           </select>
+          <select
+            aria-label={t.dashYear}
+            value={filterYear}
+            onChange={(e) => setFilterYear(e.target.value)}
+            className={filterSelectClass}
+          >
+            <option value="all">{t.allYears}</option>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
       <div className="relative w-full overflow-x-auto rounded-2xl border border-line shadow-card">
-        <table className="w-full min-w-5xl table-fixed border-collapse bg-surface">
+        <table className="w-full min-w-6xl table-fixed border-collapse bg-surface">
           <colgroup>
             <col className="w-[4%]" />
-            <col className="w-[13%]" />
-            <col className="w-[11%]" />
-            <col className="w-[26%]" />
+            <col className="w-[12%]" />
+            <col className="w-[9%]" />
             <col className="w-[19%]" />
-            <col className="w-[11%]" />
+            <col className="w-[15%]" />
+            <col className="w-[15%]" />
+            <col className="w-[10%]" />
             <col className="w-[12%]" />
             <col className="w-[4%]" />
           </colgroup>
@@ -474,6 +541,7 @@ export default function ExpensesPage() {
               <th className={headClass}>{t.colMonth}</th>
               <th className={headClass}>{t.colDescription}</th>
               <th className={headClass}>{t.colCategory}</th>
+              <th className={headClass}>{t.colProperty}</th>
               <th className={`${headClass} text-right`}>{t.colAmount}</th>
               <th className={headClass}>{t.colPaidBy}</th>
               <th className="border border-line px-2 py-2">
@@ -484,13 +552,13 @@ export default function ExpensesPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={8} className="p-4 text-center text-muted">
+                <td colSpan={9} className="p-4 text-center text-muted">
                   {t.loading}
                 </td>
               </tr>
             ) : visibleRows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="p-4 text-center text-muted">
+                <td colSpan={9} className="p-4 text-center text-muted">
                   {t.noExpenses}
                 </td>
               </tr>
@@ -523,8 +591,9 @@ export default function ExpensesPage() {
                   {selectCell(row, "month", monthOptions)}
                   {textCell(row, "description")}
                   {selectCell(row, "category", categoryOptions)}
+                  {selectCell(row, "property", propertyOptions)}
                   {textCell(row, "amount", {
-                    type: "number",
+                    decimal: true,
                     suffix: "€",
                     className: numberInput,
                   })}

@@ -87,10 +87,23 @@ export function calcNights(period: string, year: number): number | null {
   return end - start;
 }
 
+// Year a row belongs to: the year of its date, or the current year when it has none
+export function rowYear(date: string): string {
+  return /^\d{4}/.test(date)
+    ? date.slice(0, 4)
+    : String(new Date().getFullYear());
+}
+
+// Years for the year filter, newest first; the current year is always included
+export function yearOptionsOf(dates: string[]): string[] {
+  const years = new Set([rowYear(""), ...dates.map(rowYear)]);
+  return [...years].sort().reverse();
+}
+
 export function parseAmount(value: string): number | null {
   if (value.trim() === "") return null;
-  const amount = Number(value);
-  return Number.isFinite(amount) ? amount : null;
+  const amount = Number(value.replace(",", "."));
+  return Number.isFinite(amount) ? Math.round(amount * 100) / 100 : null;
 }
 
 // =IFERROR(Amount/Nights,"")

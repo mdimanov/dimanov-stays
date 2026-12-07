@@ -1,5 +1,386 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  ArrowLeftStartOnRectangleIcon,
+  ArrowRightEndOnRectangleIcon,
+  BanknotesIcon,
+  MoonIcon,
+  PencilSquareIcon,
+  PlusIcon,
+  ReceiptPercentIcon,
+  UserIcon,
+  UsersIcon,
+} from "@heroicons/react/24/outline";
+import { useAdminAccessCode } from "@/app/admin/AdminContext";
 import AdminTitle from "@/app/admin/AdminTitle";
+import BookingsCalendar, {
+  PROPERTY_STYLES,
+} from "@/app/admin/bookings/BookingsCalendar";
+import { useAdminT } from "@/app/admin/translations";
+import { useLang } from "@/app/context/LangContext";
+import BookingFormModal from "@/components/BookingFormModal";
+import ConfirmModal from "@/components/ConfirmModal";
+import DeleteButton from "@/components/DeleteButton";
+import {
+  BOOKING_PROPERTIES,
+  bookingNights,
+  type Booking,
+  type BookingProperty,
+} from "@/lib/bookings";
+
+type Selection = "all" | BookingProperty;
+
+// crypto.randomUUID is unavailable on plain-http LAN addresses
+const newId = () =>
+  globalThis.crypto?.randomUUID?.() ??
+  `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const toISO = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+const byCheckIn = (a: Booking, b: Booking) =>
+  a.checkIn.localeCompare(b.checkIn) || a.checkOut.localeCompare(b.checkOut);
 
 export default function BookingsPage() {
-  return <AdminTitle page="bookings" />;
+  const accessCode = useAdminAccessCode();
+  const t = useAdminT();
+  const { lang } = useLang();
+
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [selection, setSelection] = useState<Selection>("all");
+  const [view, setView] = useState<{ year: number; month: number } | null>(
+    null,
+  );
+  // "new" opens an empty form, a booking opens it for editing
+  const [editing, setEditing] = useState<Booking | "new" | null>(null);
+  const [toDelete, setToDelete] = useState<Booking | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const load = async () => {
+      try {
+        const res = await fetch("/api/bookings", {
+          headers: { "x-access-code": accessCode },
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error("Failed to load bookings");
+        setBookings(((await res.json()) as Booking[]).sort(byCheckIn));
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        console.error(err);
+        setLoadFailed(true);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+
+    load();
+    return () => controller.abort();
+  }, [accessCode]);
+
+  const closeForm = useCallback(() => setEditing(null), []);
+
+  const handleSaved = (saved: Booking) => {
+    setBookings((prev) =>
+      [...prev.filter((b) => b.id !== saved.id), saved].sort(byCheckIn),
+    );
+    setEditing(null);
+  };
+
+  const closeDeleteModal = useCallback(() => {
+    if (deleting) return;
+    setToDelete(null);
+    setDeleteError(null);
+  }, [deleting]);
+
+  const confirmDelete = async () => {
+    if (!toDelete) return;
+
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(
+        `/api/bookings?id=${encodeURIComponent(toDelete.id)}`,
+        { method: "DELETE", headers: { "x-access-code": accessCode } },
+      );
+      if (!res.ok) throw new Error("Delete failed");
+
+      setBookings((prev) => prev.filter((b) => b.id !== toDelete.id));
+      setToDelete(null);
+    } catch (err) {
+      console.error(err);
+      setDeleteError(t.deleteFailed);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  if (loading || loadFailed) {
+    return (
+      <div>
+        <div className="mb-6">
+          <AdminTitle page="bookings" />
+        </div>
+        <p
+          role={loadFailed ? "alert" : undefined}
+          className={`text-sm ${loadFailed ? "text-red-600" : "text-muted"}`}
+        >
+          {loadFailed ? t.genericError : t.loading}
+        </p>
+      </div>
+    );
+  }
+
+  const locale = lang === "bg" ? "bg-BG" : "en-IE";
+  const propertyLabel = (p: BookingProperty) =>
+    p === "delux" ? t.propDelux : t.propDowntown;
+  const money = (value: number) =>
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: "EUR",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+  const formatDate = (iso: string) =>
+    new Intl.DateTimeFormat(locale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${iso}T00:00:00Z`));
+
+  const selectionOptions: { value: Selection; label: string }[] = [
+    { value: "all", label: t.allProperties },
+    ...BOOKING_PROPERTIES.map((p) => ({ value: p, label: propertyLabel(p) })),
+  ];
+  const lanes: readonly BookingProperty[] =
+    selection === "all" ? BOOKING_PROPERTIES : [selection];
+
+  const visible = bookings.filter(
+    (b) => selection === "all" || b.property === selection,
+  );
+
+  // Open on the next stay (or today's month when nothing is coming up)
+  const now = new Date();
+  const todayISO = toISO(now);
+  const upcoming = visible.filter((b) => b.checkOut >= todayISO);
+  const past = visible.filter((b) => b.checkOut < todayISO).reverse();
+  const focusISO = upcoming[0]
+    ? upcoming[0].checkIn > todayISO
+      ? upcoming[0].checkIn
+      : todayISO
+    : todayISO;
+  const current = view ?? {
+    year: Number(focusISO.slice(0, 4)),
+    month: Number(focusISO.slice(5, 7)) - 1,
+  };
+
+  const shiftMonth = (delta: number) => {
+    const d = new Date(current.year, current.month + delta, 1);
+    setView({ year: d.getFullYear(), month: d.getMonth() });
+  };
+
+  const renderCard = (b: Booking, isPast: boolean) => {
+    const nights = bookingNights(b.checkIn, b.checkOut);
+    const style = PROPERTY_STYLES[b.property];
+
+    return (
+      <article
+        key={b.id}
+        className={`rounded-2xl border border-l-4 border-line bg-surface p-4 shadow-card ${style.accent} ${isPast ? "opacity-70" : ""}`}
+      >
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+            <UserIcon className="h-5 w-5" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate font-semibold text-foreground">
+              {b.guest}
+            </h3>
+            <p className="mt-0.5 inline-flex items-center gap-2 text-sm text-muted">
+              <span className={`h-2 w-2 rounded-full ${style.dot}`} />
+              {propertyLabel(b.property)}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center">
+            <button
+              type="button"
+              onClick={() => setEditing(b)}
+              aria-label={t.bookingEditAria(b.guest)}
+              title={t.bookingEditAria(b.guest)}
+              className="cursor-pointer rounded-full p-1 text-muted transition hover:bg-brand-soft hover:text-brand focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
+            >
+              <PencilSquareIcon className="h-5 w-5" aria-hidden />
+            </button>
+            <DeleteButton
+              label={t.deleteAria(b.guest)}
+              onClick={() => setToDelete(b)}
+            />
+          </div>
+        </div>
+
+        <dl className="mt-4 space-y-2 text-sm">
+          <div className="flex items-center gap-2 text-foreground">
+            <ArrowRightEndOnRectangleIcon
+              className="h-5 w-5 shrink-0 text-muted"
+              aria-hidden
+            />
+            <dt className="text-muted">{t.bookingArrival}:</dt>
+            <dd className="font-medium">{formatDate(b.checkIn)}</dd>
+          </div>
+          <div className="flex items-center gap-2 text-foreground">
+            <ArrowLeftStartOnRectangleIcon
+              className="h-5 w-5 shrink-0 text-muted"
+              aria-hidden
+            />
+            <dt className="text-muted">{t.bookingCheckOut}:</dt>
+            <dd className="font-medium">{formatDate(b.checkOut)}</dd>
+          </div>
+          <div className="flex items-center gap-2 text-foreground">
+            <MoonIcon className="h-5 w-5 shrink-0 text-muted" aria-hidden />
+            <dt className="sr-only">{t.colNights}</dt>
+            <dd className="font-medium">{t.bookingNights(nights)}</dd>
+          </div>
+          <div className="flex items-center gap-2 text-foreground">
+            <UsersIcon className="h-5 w-5 shrink-0 text-muted" aria-hidden />
+            <dt className="sr-only">
+              {t.bookingAdults} / {t.bookingChildren}
+            </dt>
+            <dd className="font-medium">
+              {t.bookingAdultsCount(b.adults)}
+              {b.children > 0 && `, ${t.bookingChildrenCount(b.children)}`}
+            </dd>
+          </div>
+        </dl>
+
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4">
+          <div>
+            <p className="inline-flex items-center gap-1.5 text-xs text-muted">
+              <BanknotesIcon className="h-4 w-4" aria-hidden />
+              {t.bookingRevenue}
+            </p>
+            <p className="mt-0.5 text-lg font-bold text-foreground">
+              {money(b.revenue)}
+            </p>
+          </div>
+          <div>
+            <p className="inline-flex items-center gap-1.5 text-xs text-muted">
+              <ReceiptPercentIcon className="h-4 w-4" aria-hidden />
+              {t.bookingCommission}
+            </p>
+            <p className="mt-0.5 text-lg font-bold text-foreground">
+              {money(b.commission)}
+            </p>
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <div>
+      <div className="mb-6">
+        <AdminTitle page="bookings" />
+      </div>
+
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <div
+          role="group"
+          aria-label={t.colProperty}
+          className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-line bg-surface p-1"
+        >
+          {selectionOptions.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={selection === option.value}
+              onClick={() => setSelection(option.value)}
+              className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                selection === option.value
+                  ? "bg-brand text-brand-contrast"
+                  : "text-muted hover:bg-surface-muted hover:text-foreground"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setEditing("new")}
+          className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-contrast shadow-brand transition hover:bg-brand-hover sm:ml-auto"
+        >
+          <PlusIcon className="h-5 w-5" aria-hidden />
+          {t.bookingAdd}
+        </button>
+      </div>
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <BookingsCalendar
+          bookings={visible}
+          properties={lanes}
+          propertyLabel={propertyLabel}
+          year={current.year}
+          month={current.month}
+          todayISO={todayISO}
+          onPrev={() => shiftMonth(-1)}
+          onNext={() => shiftMonth(1)}
+          onToday={() =>
+            setView({ year: now.getFullYear(), month: now.getMonth() })
+          }
+          onSelect={setEditing}
+        />
+
+        {visible.length === 0 ? (
+          <p className="text-sm text-muted">{t.bookingsEmpty}</p>
+        ) : (
+          <div className="grid content-start gap-4 sm:grid-cols-2 xl:grid-cols-1">
+            {upcoming.map((b) => renderCard(b, false))}
+            {past.map((b) => renderCard(b, true))}
+          </div>
+        )}
+      </div>
+
+      {editing !== null && (
+        <BookingFormModal
+          key={editing === "new" ? "new" : editing.id}
+          booking={editing === "new" ? null : editing}
+          bookings={bookings}
+          defaultProperty={selection === "all" ? "" : selection}
+          newId={newId}
+          accessCode={accessCode}
+          onSaved={handleSaved}
+          onClose={closeForm}
+        />
+      )}
+
+      <ConfirmModal
+        open={toDelete !== null}
+        title={t.bookingDeleteTitle}
+        message={
+          <>
+            {t.bookingDeleteConfirm}{" "}
+            <strong className="font-semibold text-foreground">
+              {toDelete?.guest ?? ""}
+            </strong>
+            ?<p className="block">{t.deleteWarning}</p>
+          </>
+        }
+        confirmLabel={deleting ? t.deleting : t.deleteButton}
+        cancelLabel={t.cancel}
+        loading={deleting}
+        error={deleteError}
+        onConfirm={confirmDelete}
+        onCancel={closeDeleteModal}
+      />
+    </div>
+  );
 }

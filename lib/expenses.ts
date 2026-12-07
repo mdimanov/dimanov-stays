@@ -4,6 +4,7 @@ export type Expense = {
   month: string;
   description: string;
   category: string;
+  property?: string; // "delux" | "downtown" | "" (older rows have none)
   amount: number | null;
   paidBy: string;
   accounted?: boolean; // older rows have none

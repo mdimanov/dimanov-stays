@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/firebaseAdmin";
 import { hasGuestsAccess } from "@/lib/guestsAccess";
-import { EARNINGS_MONTHS } from "@/lib/earnings";
+import { EARNINGS_MONTHS, EARNINGS_PROPERTIES } from "@/lib/earnings";
 import { EXPENSE_CATEGORIES, EXPENSE_PAID_BY } from "@/lib/expenses";
 
 const ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
@@ -62,8 +62,16 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { date, month, description, category, amount, paidBy, accounted } =
-    body;
+  const {
+    date,
+    month,
+    description,
+    category,
+    property,
+    amount,
+    paidBy,
+    accounted,
+  } = body;
 
   const valid =
     typeof date === "string" &&
@@ -71,6 +79,7 @@ export async function PUT(req: NextRequest) {
     isOneOf(month, EARNINGS_MONTHS) &&
     isText(description, 200) &&
     isOneOf(category, EXPENSE_CATEGORIES) &&
+    isOneOf(property, EARNINGS_PROPERTIES) &&
     (amount === null ||
       (typeof amount === "number" && Number.isFinite(amount))) &&
     typeof paidBy === "string" &&
@@ -95,6 +104,7 @@ export async function PUT(req: NextRequest) {
         month,
         description,
         category,
+        property,
         amount,
         paidBy,
         accounted,
