@@ -56,56 +56,60 @@ export default function BottomNav() {
   const appHref = useAppHref();
   const activeIndex = items.findIndex((item) => item.href === pathname);
 
-  // Hide on the admin guest list
-  if (pathname.startsWith("/guests")) return null;
+  // Hide on the admin pages
+  if (pathname.startsWith("/admin")) return null;
 
   return (
-    <nav
-      aria-label="Guest navigation"
-      className="fixed bottom-0 inset-x-0 z-20 border-t border-line bg-surface/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
-    >
-      <ul className="relative mx-auto flex max-w-lg items-stretch justify-between px-1">
-        {activeIndex >= 0 && (
-          <li
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-1 right-1"
-          >
-            <div
-              className="h-full p-1 transition-transform duration-300 ease-out motion-reduce:transition-none"
-              style={{
-                width: `${100 / items.length}%`,
-                transform: `translateX(${activeIndex * 100}%)`,
-              }}
+    <>
+      {/* Reserve space so the fixed nav doesn't cover page content */}
+      <div aria-hidden className="h-24 shrink-0" />
+      <nav
+        aria-label="Guest navigation"
+        className="fixed bottom-0 inset-x-0 z-20 border-t border-line bg-surface/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
+      >
+        <ul className="relative mx-auto flex max-w-lg items-stretch justify-between px-1">
+          {activeIndex >= 0 && (
+            <li
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-1 right-1"
             >
-              <div className="h-full rounded-xl bg-brand" />
-            </div>
-          </li>
-        )}
-        {items.map(({ href, bg, en, Icon, ActiveIcon }) => {
-          const active = pathname === href;
-          const label = lang === "bg" ? bg : en;
-          return (
-            <li key={href} className="flex-1 p-1">
-              <Link
-                href={appHref(href, href === "/")}
-                aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors ${
-                  active
-                    ? "text-brand-contrast"
-                    : "text-muted hover:text-foreground"
-                }`}
+              <div
+                className="h-full p-1 transition-transform duration-300 ease-out motion-reduce:transition-none"
+                style={{
+                  width: `${100 / items.length}%`,
+                  transform: `translateX(${activeIndex * 100}%)`,
+                }}
               >
-                {active ? (
-                  <ActiveIcon className="h-8 w-8" />
-                ) : (
-                  <Icon className="h-8 w-8" />
-                )}
-                <span className="truncate">{label}</span>
-              </Link>
+                <div className="h-full rounded-xl bg-brand" />
+              </div>
             </li>
-          );
-        })}
-      </ul>
-    </nav>
+          )}
+          {items.map(({ href, bg, en, Icon, ActiveIcon }) => {
+            const active = pathname === href;
+            const label = lang === "bg" ? bg : en;
+            return (
+              <li key={href} className="flex-1 p-1">
+                <Link
+                  href={appHref(href, href === "/")}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors ${
+                    active
+                      ? "text-brand-contrast"
+                      : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  {active ? (
+                    <ActiveIcon className="h-8 w-8" />
+                  ) : (
+                    <Icon className="h-8 w-8" />
+                  )}
+                  <span className="truncate">{label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </>
   );
 }

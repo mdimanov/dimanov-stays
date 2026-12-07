@@ -54,9 +54,7 @@ export default function Welcome({
           </span>
           <div className="min-w-0">
             <span className="block text-base font-bold text-foreground">
-              {lang === "bg"
-                ? "Задължителни лични данни на госта"
-                : "Mandatory"}
+              {lang === "bg" ? "Задължително" : "Mandatory"}
             </span>
             <p className="text-sm font-medium">
               {lang === "bg"

@@ -8,5 +8,7 @@ export function hasGuestsAccess(req: NextRequest): boolean {
   const provided = Buffer.from(req.headers.get("x-access-code") ?? "");
   const expected = Buffer.from(accessCode);
 
-  return provided.length === expected.length && timingSafeEqual(provided, expected);
+  return (
+    provided.length === expected.length && timingSafeEqual(provided, expected)
+  );
 }
