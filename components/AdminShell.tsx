@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BanknotesIcon,
   CalendarDaysIcon,
@@ -17,6 +17,46 @@ import { useAdminT } from "@/app/admin/translations";
 import { useAppHref } from "@/lib/useAppHref";
 
 const MAX_ATTEMPTS = 3;
+const STORAGE_KEY = "admin-access";
+const SESSION_MS = 24 * 60 * 60 * 1000; // 1 day
+
+function saveSession(code: string) {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ code, expires: Date.now() + SESSION_MS }),
+    );
+  } catch {
+    // Storage unavailable: the code is simply asked again next time
+  }
+}
+
+function clearSession() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function readSession(): string | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const { code, expires } = JSON.parse(raw);
+    if (
+      typeof code === "string" &&
+      typeof expires === "number" &&
+      expires > Date.now()
+    ) {
+      return code;
+    }
+  } catch {
+    // malformed value
+  }
+  clearSession();
+  return null;
+}
 
 const menu = [
   { href: "/admin/dashboard", key: "dashboard", Icon: ChartBarIcon },
@@ -37,6 +77,31 @@ export default function AdminShell({
   const [attempts, setAttempts] = useState(0);
   const [verifying, setVerifying] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
+  // True until a saved code (if any) has been checked, so the modal doesn't flash
+  const [restoring, setRestoring] = useState(true);
+
+  useEffect(() => {
+    const restore = async () => {
+      const saved = readSession();
+      if (saved) {
+        try {
+          const res = await fetch("/api/admin/verify", {
+            headers: { "x-access-code": saved },
+          });
+          if (res.ok) {
+            setAccessCode(saved);
+          } else if (res.status === 401) {
+            clearSession();
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      setRestoring(false);
+    };
+
+    restore();
+  }, []);
 
   // The server checks the code; admin pages render only after it passes
   const verifyCode = async (code: string) => {
@@ -63,6 +128,7 @@ export default function AdminShell({
       if (!res.ok) throw new Error("Failed to verify access code");
 
       setAccessCode(code);
+      saveSession(code);
     } catch (err) {
       console.error(err);
       setCodeError(t.genericError);
@@ -72,6 +138,8 @@ export default function AdminShell({
   };
 
   if (accessCode === null) {
+    if (restoring) return <BrandHeader badge="Admin" />;
+
     return (
       <>
         <BrandHeader badge="Admin" />
