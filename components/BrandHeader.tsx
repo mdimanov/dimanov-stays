@@ -28,12 +28,16 @@ export default function BrandHeader({
             className="flex items-center gap-2 text-brand"
           >
             <HomeModernIcon className="h-8 w-8" />
-            <span className="text-xl font-extrabold tracking-tight">
+            <span
+              className={`text-xl font-extrabold tracking-tight ${
+                badge ? "hidden sm:inline" : ""
+              }`}
+            >
               dimanov<span className="text-foreground">stays</span>
             </span>
           </Link>
           {badge && (
-            <span className="text-xl font-semibold tracking-tight text-muted">
+            <span className="text-base font-semibold tracking-tight text-muted sm:text-xl">
               / {badge}
             </span>
           )}

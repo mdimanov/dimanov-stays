@@ -1,5 +1,502 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { useAdminAccessCode } from "@/app/admin/AdminContext";
 import AdminTitle from "@/app/admin/AdminTitle";
+import { useAdminT } from "@/app/admin/translations";
+import { useLang } from "@/app/context/LangContext";
+import {
+  BarList,
+  DonutChart,
+  GroupedBarChart,
+  Legend,
+  LineChart,
+} from "@/app/admin/dashboard/charts";
+import {
+  getMockStats,
+  PROPERTY_KEYS,
+  type Selection,
+} from "@/app/admin/dashboard/mockData";
+import {
+  average,
+  calcNights,
+  netAvgStayPrice,
+  type Earning,
+} from "@/lib/earnings";
+
+const CHANNEL_COLORS = {
+  Booking: "sky",
+  Airbnb: "rose",
+  Host: "brand",
+} as const;
+
+function Card({
+  title,
+  className = "",
+  children,
+}: {
+  title: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      className={`min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5 ${className}`}
+    >
+      <h2 className="mb-4 text-base font-semibold text-foreground">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Kpi({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-line bg-surface p-4 shadow-card">
+      <p className="text-sm text-muted">{label}</p>
+      <p className="mt-1 text-2xl font-extrabold tracking-tight text-foreground">
+        {value}
+      </p>
+      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
+    </div>
+  );
+}
+
+const PROPERTY_COLORS = { delux: "brand", downtown: "amber" } as const;
+const DOT_CLASSES = { brand: "bg-brand", amber: "bg-amber-400" } as const;
+
+type CompareRow = {
+  label: string;
+  cells: string[];
+  best: number; // index of the better cell, -1 for none
+};
+
+// Index of the better value, or -1 when it can't be told (missing data or a tie)
+function bestIndex(
+  values: (number | null | undefined)[],
+  higherIsBetter: boolean,
+) {
+  const numbers = values.filter((v): v is number => typeof v === "number");
+  if (numbers.length < values.length) return -1;
+  const best = higherIsBetter ? Math.max(...numbers) : Math.min(...numbers);
+  return numbers.every((v) => v === best) ? -1 : values.indexOf(best);
+}
+
+// One column per property, with the better value of each row highlighted
+function ComparisonTable({
+  columns,
+  rows,
+}: {
+  columns: { key: keyof typeof PROPERTY_COLORS; label: string }[];
+  rows: CompareRow[];
+}) {
+  const t = useAdminT();
+
+  return (
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="text-left text-muted">
+          <th className="pb-2 font-medium">{t.compareMetric}</th>
+          {columns.map((c) => (
+            <th key={c.key} className="pb-2 text-right font-medium">
+              <span className="inline-flex items-center gap-2">
+                <span
+                  aria-hidden
+                  className={`h-2.5 w-2.5 rounded-full ${DOT_CLASSES[PROPERTY_COLORS[c.key]]}`}
+                />
+                {c.label}
+              </span>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.label} className="border-t border-line">
+            <td className="py-2.5 text-foreground">{row.label}</td>
+            {row.cells.map((cell, i) => (
+              <td
+                key={i}
+                className={`py-2.5 text-right ${
+                  row.best === i ? "font-bold text-brand" : "text-foreground"
+                }`}
+              >
+                {cell}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 export default function DashboardPage() {
-  return <AdminTitle page="dashboard" />;
+  const accessCode = useAdminAccessCode();
+  const t = useAdminT();
+  const { lang } = useLang();
+  const [selection, setSelection] = useState<Selection>("all");
+  // undefined = still loading, null = failed to load
+  const [earnings, setEarnings] = useState<Earning[] | null | undefined>(
+    undefined,
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadEarnings = async () => {
+      try {
+        const res = await fetch("/api/earnings", {
+          headers: { "x-access-code": accessCode },
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error("Failed to load earnings");
+
+        const data: Earning[] = await res.json();
+        setEarnings(data);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        console.error(err);
+        setEarnings(null);
+      }
+    };
+
+    loadEarnings();
+    return () => controller.abort();
+  }, [accessCode]);
+
+  const money = (value: number, digits = 0) =>
+    new Intl.NumberFormat(lang === "bg" ? "bg-BG" : "en-IE", {
+      style: "currency",
+      currency: "EUR",
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(value);
+  const percent = (value: number) => `${Math.round(value)}%`;
+
+  const monthLabels = t.months.map((m) => m.slice(0, 3));
+
+  const propertyLabel = { delux: t.propDelux, downtown: t.propDowntown };
+  const selectionOptions: { value: Selection; label: string }[] = [
+    { value: "all", label: t.allProperties },
+    ...PROPERTY_KEYS.map((key) => ({ value: key, label: propertyLabel[key] })),
+  ];
+
+  const year = new Date().getFullYear();
+  // undefined = still loading, null = no data / failed to load
+  const stayPriceFor = (sel: Selection): number | null | undefined => {
+    if (earnings === undefined) return undefined;
+    if (earnings === null) return null;
+    return netAvgStayPrice(
+      sel === "all" ? earnings : earnings.filter((e) => e.property === sel),
+      year,
+    );
+  };
+  const showValue = (
+    value: number | null | undefined,
+    format: (n: number) => string,
+  ) => (value === undefined ? "…" : value === null ? "—" : format(value));
+  const money2 = (value: number) => money(value, 2);
+
+  // Earnings rows of one property (undefined = loading, null = failed to load)
+  const earningsOf = (key: Selection) =>
+    earnings === undefined || earnings === null || key === "all"
+      ? earnings
+      : earnings.filter((e) => e.property === key);
+
+  const stats = getMockStats(selection);
+  const occupancyKeys = selection === "all" ? PROPERTY_KEYS : [selection];
+  const compare = PROPERTY_KEYS.filter(
+    (key) => selection === "all" || key === selection,
+  ).map((key) => ({
+    key,
+    label: propertyLabel[key],
+    stats: getMockStats(key),
+    stayPrice: stayPriceFor(key),
+    earnings: earningsOf(key),
+  }));
+
+  const compareRow = (
+    label: string,
+    values: (number | null | undefined)[],
+    format: (n: number) => string,
+    higherIsBetter: boolean,
+  ): CompareRow => ({
+    label,
+    cells: values.map((v) => showValue(v, format)),
+    best: bestIndex(values, higherIsBetter),
+  });
+
+  // Values calculated from the Earnings table; "…" / "—" while loading / failed
+  const fromEarnings = (
+    rows: Earning[] | null | undefined,
+    calc: (rows: Earning[]) => number | null,
+  ) => (rows === undefined || rows === null ? rows : calc(rows));
+
+  const compareRows: CompareRow[] = [
+    compareRow(
+      t.earnings,
+      compare.map((c) => c.stats.totals.earnings),
+      money,
+      true,
+    ),
+    compareRow(
+      t.expenses,
+      compare.map((c) => c.stats.totals.expenses),
+      money,
+      false,
+    ),
+    compareRow(
+      t.kpiProfit,
+      compare.map((c) => c.stats.totals.profit),
+      money,
+      true,
+    ),
+    compareRow(
+      t.kpiStayPrice,
+      compare.map((c) => c.stayPrice),
+      money2,
+      true,
+    ),
+  ];
+
+  const stayLengthBuckets = [
+    { label: "1", test: (n: number) => n === 1 },
+    { label: "2", test: (n: number) => n === 2 },
+    { label: "3", test: (n: number) => n === 3 },
+    { label: "4–6", test: (n: number) => n >= 4 && n <= 6 },
+    { label: "7+", test: (n: number) => n >= 7 },
+  ];
+  const stayLengthItems = stayLengthBuckets.map((bucket) => ({
+    label: `${bucket.label} ${t.nightsUnit}`,
+    value: (earningsOf(selection) ?? []).filter((e) => {
+      const nights = calcNights(
+        e.period,
+        /^\d{4}/.test(e.date) ? Number(e.date.slice(0, 4)) : year,
+      );
+      return nights !== null && bucket.test(nights);
+    }).length,
+  }));
+
+  const monthName = (values: number[], pick: (v: number[]) => number) =>
+    t.months[values.indexOf(pick(values))];
+  const monthlyProfit = (c: (typeof compare)[number]) =>
+    c.stats.earnings.map((v, i) => v - c.stats.expenses[i]);
+
+  const metricRows: CompareRow[] = [
+    compareRow(
+      t.hlBookings,
+      compare.map((c) =>
+        fromEarnings(
+          c.earnings,
+          (rows) => rows.filter((e) => e.amount !== null).length,
+        ),
+      ),
+      (n) => String(n),
+      true,
+    ),
+    compareRow(
+      t.hlAvgBooking,
+      compare.map((c) =>
+        fromEarnings(c.earnings, (rows) => average(rows.map((e) => e.amount))),
+      ),
+      money2,
+      true,
+    ),
+    compareRow(
+      t.hlAvgNights,
+      compare.map((c) =>
+        fromEarnings(c.earnings, (rows) =>
+          average(
+            rows.map((e) =>
+              calcNights(
+                e.period,
+                /^\d{4}/.test(e.date) ? Number(e.date.slice(0, 4)) : year,
+              ),
+            ),
+          ),
+        ),
+      ),
+      (n) => n.toFixed(1),
+      true,
+    ),
+    {
+      label: t.hlBestMonth,
+      cells: compare.map((c) =>
+        monthName(monthlyProfit(c), (v) => Math.max(...v)),
+      ),
+      best: -1,
+    },
+    {
+      label: t.hlWeakestMonth,
+      cells: compare.map((c) =>
+        monthName(monthlyProfit(c), (v) => Math.min(...v)),
+      ),
+      best: -1,
+    },
+  ];
+
+  return (
+    <div>
+      <div className="mb-6">
+        <AdminTitle page="dashboard" />
+      </div>
+
+      <p className="mb-6 rounded-xl border border-line bg-brand-soft px-4 py-3 text-sm text-foreground">
+        {t.dashSampleNotice}
+      </p>
+
+      <div
+        role="group"
+        aria-label={t.colProperty}
+        className="mb-6 inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-line bg-surface p-1"
+      >
+        {selectionOptions.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={selection === option.value}
+            onClick={() => setSelection(option.value)}
+            className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              selection === option.value
+                ? "bg-brand text-brand-contrast"
+                : "text-muted hover:bg-surface-muted hover:text-foreground"
+            }`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <Kpi label={t.earnings} value={money(stats.totals.earnings)} />
+        <Kpi label={t.expenses} value={money(stats.totals.expenses)} />
+        <Kpi
+          label={t.kpiProfit}
+          value={money(stats.totals.profit)}
+          hint={t.profitMargin(stats.totals.margin.toFixed(0))}
+        />
+        <Kpi label={t.kpiOccupancy} value={percent(stats.totals.occupancy)} />
+        <Kpi
+          label={t.kpiStayPrice}
+          value={showValue(stayPriceFor(selection), money2)}
+          hint={
+            selection === "all"
+              ? t.kpiStayPriceHint
+              : t.kpiStayPriceHintProperty
+          }
+        />
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Card title={t.chartMonthly} className="xl:col-span-2">
+          <Legend
+            items={[
+              { label: t.earnings, color: "brand" },
+              { label: t.expenses, color: "amber" },
+            ]}
+          />
+          <GroupedBarChart
+            ariaLabel={t.chartMonthly}
+            labels={monthLabels}
+            format={money}
+            series={[
+              { label: t.earnings, values: stats.earnings, color: "brand" },
+              { label: t.expenses, values: stats.expenses, color: "amber" },
+            ]}
+          />
+        </Card>
+
+        <Card title={t.highlightsTitle}>
+          <ComparisonTable
+            columns={compare}
+            rows={[...compareRows, ...metricRows]}
+          />
+        </Card>
+      </div>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <Card title={t.chartOccupancy}>
+          <Legend
+            items={occupancyKeys.map((key) => ({
+              label: propertyLabel[key],
+              color: PROPERTY_COLORS[key],
+            }))}
+          />
+          <LineChart
+            ariaLabel={t.chartOccupancy}
+            labels={monthLabels}
+            format={percent}
+            series={occupancyKeys.map((key) => ({
+              label: propertyLabel[key],
+              values: getMockStats(key).occupancy,
+              color: PROPERTY_COLORS[key],
+            }))}
+          />
+        </Card>
+
+        <Card title={t.chartCompareMonthly}>
+          <Legend
+            items={compare.map((c) => ({
+              label: propertyLabel[c.key],
+              color: PROPERTY_COLORS[c.key],
+            }))}
+          />
+          <GroupedBarChart
+            ariaLabel={t.chartCompareMonthly}
+            labels={monthLabels}
+            format={money}
+            series={compare.map((c) => ({
+              label: propertyLabel[c.key],
+              values: c.stats.earnings,
+              color: PROPERTY_COLORS[c.key],
+            }))}
+          />
+        </Card>
+      </div>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <Card title={t.chartStayLength}>
+          {earnings === undefined ? (
+            <p className="text-sm text-muted">{t.loading}</p>
+          ) : earnings === null ? (
+            <p className="text-sm text-muted">{t.genericError}</p>
+          ) : (
+            <BarList format={(n) => String(n)} items={stayLengthItems} />
+          )}
+        </Card>
+
+        <Card title={t.chartChannels}>
+          <DonutChart
+            ariaLabel={t.chartChannels}
+            centerLabel={t.total}
+            format={money}
+            segments={stats.channels.map((c) => ({
+              label: c.key,
+              value: c.value,
+              color: CHANNEL_COLORS[c.key],
+            }))}
+          />
+        </Card>
+
+        <Card title={t.chartCategories}>
+          <BarList
+            format={money}
+            items={stats.categories.map((c) => ({
+              label: t.expenseCategories[c.key],
+              value: c.value,
+            }))}
+          />
+        </Card>
+      </div>
+    </div>
+  );
 }

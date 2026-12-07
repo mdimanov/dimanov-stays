@@ -1,7 +1,7 @@
 "use client";
 
 import ConfirmModal from "@/components/ConfirmModal";
-import { TrashIcon } from "@heroicons/react/24/outline";
+import DeleteButton from "@/components/DeleteButton";
 import { useCallback, useEffect, useState } from "react";
 import { useAdminAccessCode } from "@/app/admin/AdminContext";
 import { useAdminT } from "@/app/admin/translations";
@@ -116,7 +116,7 @@ export default function GuestsPage() {
 
         {/* Table */}
         <div className="relative w-full overflow-x-auto rounded-2xl border border-line shadow-card">
-          <table className="w-full min-w-5xl table-fixed bg-surface [&_td]:truncate [&_th]:truncate">
+          <table className="w-full min-w-5xl table-fixed bg-surface text-sm [&_td]:truncate [&_th]:truncate">
             <colgroup>
               <col className="w-[18%]" />
               <col className="w-[11%]" />
@@ -160,7 +160,7 @@ export default function GuestsPage() {
                 filteredGuests.map((guest) => (
                   <tr
                     key={guest.id}
-                    className="border-t border-line hover:bg-brand-soft transition"
+                    className="h-9 border-t border-line transition hover:bg-brand-soft [&>td]:py-0"
                   >
                     <td className="px-4 py-2 text-gray-900 dark:text-white">
                       {guest.fullName}
@@ -196,13 +196,10 @@ export default function GuestsPage() {
                         : "-"}
                     </td>
                     <td className="px-4 py-2 text-center">
-                      <button
+                      <DeleteButton
                         onClick={() => setGuestToDelete(guest)}
-                        aria-label={t.deleteAria(guest.fullName)}
-                        className="cursor-pointer rounded-full p-2 text-muted transition hover:bg-brand-soft hover:text-brand"
-                      >
-                        <TrashIcon className="h-5 w-5" />
-                      </button>
+                        label={t.deleteAria(guest.fullName)}
+                      />
                     </td>
                   </tr>
                 ))

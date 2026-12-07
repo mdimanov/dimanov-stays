@@ -1,0 +1,334 @@
+"use client";
+
+// Small dependency-free SVG charts that follow the app theme (light/dark).
+
+const COLORS = {
+  brand: { fill: "fill-brand", stroke: "stroke-brand", bg: "bg-brand" },
+  amber: {
+    fill: "fill-amber-400",
+    stroke: "stroke-amber-400",
+    bg: "bg-amber-400",
+  },
+  sky: { fill: "fill-sky-500", stroke: "stroke-sky-500", bg: "bg-sky-500" },
+  rose: { fill: "fill-rose-500", stroke: "stroke-rose-500", bg: "bg-rose-500" },
+} as const;
+
+export type ChartColor = keyof typeof COLORS;
+
+type Series = { label: string; values: number[]; color: ChartColor };
+
+const compact = (n: number) => (n >= 1000 ? `${n / 1000}k` : String(n));
+
+// Rounds the top of the axis up so the grid lines land on round numbers
+function niceMax(value: number, steps: number) {
+  if (value <= 0) return steps;
+  const rough = value / steps;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  return Math.ceil(rough / magnitude) * magnitude * steps;
+}
+
+export function Legend({
+  items,
+}: {
+  items: { label: string; color: ChartColor }[];
+}) {
+  return (
+    <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+      {items.map((item) => (
+        <li key={item.label} className="flex items-center gap-2">
+          <span
+            className={`h-2.5 w-2.5 rounded-full ${COLORS[item.color].bg}`}
+          />
+          {item.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const W = 640;
+const H = 280;
+const LEFT = 44;
+const RIGHT = 8;
+const TOP = 12;
+const BOTTOM = 28;
+const INNER_W = W - LEFT - RIGHT;
+const INNER_H = H - TOP - BOTTOM;
+
+type AxisChartProps = {
+  labels: string[];
+  series: Series[];
+  format: (n: number) => string;
+  ariaLabel: string;
+};
+
+function Grid({
+  max,
+  y,
+  formatTick,
+}: {
+  max: number;
+  y: (v: number) => number;
+  formatTick: (n: number) => string;
+}) {
+  return (
+    <>
+      {[0, 1, 2, 3, 4].map((i) => {
+        const tick = (max / 4) * i;
+        return (
+          <g key={i}>
+            <line
+              x1={LEFT}
+              x2={W - RIGHT}
+              y1={y(tick)}
+              y2={y(tick)}
+              strokeWidth={1}
+              className="stroke-line"
+            />
+            <text
+              x={LEFT - 6}
+              y={y(tick) + 3}
+              textAnchor="end"
+              className="fill-muted text-[10px]"
+            >
+              {formatTick(tick)}
+            </text>
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+export function GroupedBarChart({
+  labels,
+  series,
+  format,
+  ariaLabel,
+}: AxisChartProps) {
+  const max = niceMax(Math.max(...series.flatMap((s) => s.values)), 4);
+  const groupW = INNER_W / labels.length;
+  const barW = Math.min(18, (groupW * 0.7) / series.length);
+  const y = (v: number) => TOP + INNER_H - (v / max) * INNER_H;
+
+  return (
+    <div className="overflow-x-auto">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={ariaLabel}
+        className="h-auto w-full min-w-120"
+      >
+        <Grid max={max} y={y} formatTick={compact} />
+        {labels.map((label, i) => {
+          const center = LEFT + i * groupW + groupW / 2;
+          return (
+            <g key={label}>
+              {series.map((s, j) => (
+                <rect
+                  key={s.label}
+                  x={center - (series.length * barW) / 2 + j * barW}
+                  y={y(s.values[i])}
+                  width={barW - 2}
+                  height={TOP + INNER_H - y(s.values[i])}
+                  rx={2}
+                  className={COLORS[s.color].fill}
+                >
+                  <title>{`${label} · ${s.label}: ${format(s.values[i])}`}</title>
+                </rect>
+              ))}
+              <text
+                x={center}
+                y={H - 8}
+                textAnchor="middle"
+                className="fill-muted text-[10px]"
+              >
+                {label}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+// Percent axis (0-100)
+export function LineChart({
+  labels,
+  series,
+  format,
+  ariaLabel,
+}: AxisChartProps) {
+  const max = 100;
+  const step = INNER_W / labels.length;
+  const x = (i: number) => LEFT + i * step + step / 2;
+  const y = (v: number) => TOP + INNER_H - (v / max) * INNER_H;
+
+  return (
+    <div className="overflow-x-auto">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={ariaLabel}
+        className="h-auto w-full min-w-120"
+      >
+        <Grid max={max} y={y} formatTick={(n) => `${n}%`} />
+        {labels.map((label, i) => (
+          <text
+            key={label}
+            x={x(i)}
+            y={H - 8}
+            textAnchor="middle"
+            className="fill-muted text-[10px]"
+          >
+            {label}
+          </text>
+        ))}
+        {series.map((s) => (
+          <g key={s.label}>
+            <polyline
+              fill="none"
+              strokeWidth={2.5}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}
+              className={COLORS[s.color].stroke}
+            />
+            {s.values.map((v, i) => (
+              <circle
+                key={labels[i]}
+                cx={x(i)}
+                cy={y(v)}
+                r={3.5}
+                className={COLORS[s.color].fill}
+              >
+                <title>{`${labels[i]} · ${s.label}: ${format(v)}`}</title>
+              </circle>
+            ))}
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+type Segment = { label: string; value: number; color: ChartColor };
+
+export function DonutChart({
+  segments,
+  centerLabel,
+  format,
+  ariaLabel,
+}: {
+  segments: Segment[];
+  centerLabel: string;
+  format: (n: number) => string;
+  ariaLabel: string;
+}) {
+  const R = 42;
+  const C = 2 * Math.PI * R;
+  const total = segments.reduce((s, x) => s + x.value, 0);
+
+  const arcs = segments.reduce<(Segment & { len: number; start: number })[]>(
+    (acc, s) => {
+      const prev = acc[acc.length - 1];
+      acc.push({
+        ...s,
+        len: total ? (s.value / total) * C : 0,
+        start: prev ? prev.start + prev.len : 0,
+      });
+      return acc;
+    },
+    [],
+  );
+
+  return (
+    <div className="flex flex-col items-center gap-5 sm:flex-row xl:flex-col 2xl:flex-row">
+      <div className="relative h-40 w-40 shrink-0">
+        <svg
+          viewBox="0 0 120 120"
+          role="img"
+          aria-label={ariaLabel}
+          className="h-full w-full -rotate-90"
+        >
+          <circle
+            cx="60"
+            cy="60"
+            r={R}
+            fill="none"
+            strokeWidth="16"
+            className="stroke-surface-muted"
+          />
+          {arcs.map((a) => (
+            <circle
+              key={a.label}
+              cx="60"
+              cy="60"
+              r={R}
+              fill="none"
+              strokeWidth="16"
+              strokeDasharray={`${a.len} ${C - a.len}`}
+              strokeDashoffset={-a.start}
+              className={COLORS[a.color].stroke}
+            >
+              <title>{`${a.label}: ${format(a.value)}`}</title>
+            </circle>
+          ))}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span className="text-xs text-muted">{centerLabel}</span>
+          <span className="text-base font-bold text-foreground">
+            {format(total)}
+          </span>
+        </div>
+      </div>
+
+      <ul className="w-full space-y-2 text-sm">
+        {segments.map((s) => (
+          <li key={s.label} className="flex items-center justify-between gap-3">
+            <span className="flex items-center gap-2 text-foreground">
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${COLORS[s.color].bg}`}
+              />
+              {s.label}
+            </span>
+            <span className="text-muted">
+              {format(s.value)} ·{" "}
+              {total ? Math.round((s.value / total) * 100) : 0}%
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function BarList({
+  items,
+  format,
+}: {
+  items: { label: string; value: number }[];
+  format: (n: number) => string;
+}) {
+  const max = Math.max(...items.map((i) => i.value), 1);
+
+  return (
+    <ul className="space-y-3">
+      {items.map((item) => (
+        <li key={item.label}>
+          <div className="mb-1 flex justify-between gap-3 text-sm">
+            <span className="text-foreground">{item.label}</span>
+            <span className="text-muted">{format(item.value)}</span>
+          </div>
+          <div className="h-2 rounded-full bg-surface-muted">
+            <div
+              className="h-2 rounded-full bg-brand"
+              style={{ width: `${(item.value / max) * 100}%` }}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
