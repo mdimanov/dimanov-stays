@@ -19,7 +19,7 @@ export default function BrandHeader({
   const appHref = useAppHref();
 
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-surface/90 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
       <div
         className={`flex h-16 items-center justify-between px-4 sm:px-6 ${
           fullWidth ? "w-full" : "mx-auto max-w-6xl"
