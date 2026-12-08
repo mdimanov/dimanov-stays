@@ -105,7 +105,7 @@ function ComparisonTable({
   const t = useAdminT();
 
   return (
-    <table className="w-full text-sm">
+    <table className="w-full min-w-[28rem] text-sm">
       <thead>
         <tr className="text-left text-muted">
           <th className="pb-2 font-medium">{t.compareMetric}</th>
@@ -238,9 +238,25 @@ export default function DashboardPage() {
   const monthLabels = t.months.map((m) => m.slice(0, 3));
 
   const propertyLabel = { delux: t.propDelux, downtown: t.propDowntown };
-  const selectionOptions: { value: Selection; label: string }[] = [
-    { value: "all", label: t.allProperties },
-    ...PROPERTY_KEYS.map((key) => ({ value: key, label: propertyLabel[key] })),
+  // Shorter labels let the switcher and the year fit on one row on phones
+  const selectionOptions: {
+    value: Selection;
+    label: string;
+    shortLabel: string;
+    tinyLabel: string;
+  }[] = [
+    {
+      value: "all",
+      label: t.allProperties,
+      shortLabel: t.all,
+      tinyLabel: t.all,
+    },
+    ...PROPERTY_KEYS.map((key) => ({
+      value: key,
+      label: propertyLabel[key],
+      shortLabel: key === "delux" ? "Delux" : "Downtown",
+      tinyLabel: key === "delux" ? "D1" : "D2",
+    })),
   ];
 
   const yearOptions = availableYears(earnings, expenses);
@@ -402,11 +418,11 @@ export default function DashboardPage() {
         <AdminTitle page="dashboard" />
       </div>
 
-      <div className="mb-6 flex flex-wrap items-center gap-3">
+      <div className="mb-6 flex items-center gap-2 sm:flex-wrap sm:gap-3">
         <div
           role="group"
           aria-label={t.colProperty}
-          className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-line bg-surface p-1"
+          className="flex min-w-0 flex-1 gap-1 rounded-xl border border-line bg-surface p-1 sm:inline-flex sm:max-w-full sm:flex-none sm:flex-wrap"
         >
           {selectionOptions.map((option) => (
             <button
@@ -414,13 +430,17 @@ export default function DashboardPage() {
               type="button"
               aria-pressed={selection === option.value}
               onClick={() => setSelection(option.value)}
-              className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              className={`min-w-0 flex-1 cursor-pointer rounded-lg px-2 py-2 text-xs font-semibold whitespace-nowrap transition-colors sm:flex-none sm:px-4 sm:text-sm ${
                 selection === option.value
                   ? "bg-brand text-brand-contrast"
                   : "text-muted hover:bg-surface-muted hover:text-foreground"
               }`}
             >
-              {option.label}
+              <span className="min-[400px]:hidden">{option.tinyLabel}</span>
+              <span className="hidden min-[400px]:inline sm:hidden">
+                {option.shortLabel}
+              </span>
+              <span className="hidden sm:inline">{option.label}</span>
             </button>
           ))}
         </div>
@@ -429,7 +449,7 @@ export default function DashboardPage() {
           aria-label={t.dashYear}
           value={year}
           onChange={(e) => setYear(Number(e.target.value))}
-          className="cursor-pointer rounded-xl border border-line bg-surface px-3 py-2.5 text-sm font-semibold text-foreground focus:border-foreground focus:ring-2 focus:ring-brand/30 focus:outline-none sm:ml-auto"
+          className="shrink-0 cursor-pointer rounded-xl border border-line bg-surface px-2 py-2.5 text-sm font-semibold text-foreground focus:border-foreground focus:ring-2 focus:ring-brand/30 focus:outline-none sm:ml-auto sm:px-3"
         >
           {yearOptions.map((y) => (
             <option key={y} value={y}>
@@ -474,10 +494,12 @@ export default function DashboardPage() {
         </Card>
 
         <Card title={t.highlightsTitle}>
-          <ComparisonTable
-            columns={compare}
-            rows={[...compareRows, ...metricRows]}
-          />
+          <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <ComparisonTable
+              columns={compare}
+              rows={[...compareRows, ...metricRows]}
+            />
+          </div>
         </Card>
       </div>
 

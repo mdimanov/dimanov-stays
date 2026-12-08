@@ -1,6 +1,90 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/firebaseAdmin";
 import { hasGuestsAccess } from "@/lib/guestsAccess";
+import { BULGARIAN, GUEST_APARTMENTS, GUEST_SEXES } from "@/lib/guests";
+import { isValidDate } from "@/lib/bookings";
+
+const ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
+
+const isText = (value: unknown, max: number): value is string =>
+  typeof value === "string" && value.length <= max;
+
+// Admin only: create or update one guest. The client generates the id for new guests.
+export async function PUT(req: NextRequest) {
+  if (!hasGuestsAccess(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const id = req.nextUrl.searchParams.get("id");
+  if (!id || !ID_PATTERN.test(id)) {
+    return NextResponse.json(
+      { error: "Valid id is required" },
+      { status: 400 },
+    );
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = await req.json();
+    if (typeof parsed !== "object" || parsed === null) throw new Error();
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const { fullName, egn, idNumber, birthDate, citizenship, sex, apartment } =
+    body;
+
+  const valid =
+    isText(fullName, 100) &&
+    fullName.trim() !== "" &&
+    isText(idNumber, 50) &&
+    idNumber.trim() !== "" &&
+    isText(citizenship, 100) &&
+    citizenship.trim() !== "" &&
+    isText(egn, 20) &&
+    (citizenship.trim() !== BULGARIAN || egn.trim() !== "") &&
+    isValidDate(birthDate) &&
+    typeof sex === "string" &&
+    (GUEST_SEXES as readonly string[]).includes(sex) &&
+    typeof apartment === "string" &&
+    (GUEST_APARTMENTS as readonly string[]).includes(apartment);
+
+  if (!valid) {
+    return NextResponse.json({ error: "Invalid guest data" }, { status: 400 });
+  }
+
+  try {
+    const ref = db.collection("guests").doc(id);
+    const existing = await ref.get();
+    const createdAt: string =
+      (existing.exists && existing.data()?.createdAt) ||
+      new Date().toISOString();
+
+    await ref.set(
+      {
+        fullName: fullName.trim(),
+        egn: egn.trim(),
+        idNumber: idNumber.trim(),
+        birthDate,
+        citizenship: citizenship.trim(),
+        sex,
+        apartment,
+        createdAt,
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true },
+    );
+
+    return NextResponse.json({ id, createdAt });
+  } catch (err) {
+    console.error("Firestore Admin Error:", err);
+    return NextResponse.json(
+      { error: "Failed to save guest" },
+      { status: 500 },
+    );
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {

@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FocusEvent } from "react";
 import {
+  BanknotesIcon,
   CheckCircleIcon,
+  FunnelIcon,
   PlusIcon,
   XCircleIcon,
 } from "@heroicons/react/24/outline";
@@ -122,6 +124,7 @@ export default function EarningsPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [filterProperty, setFilterProperty] = useState("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterMonth, setFilterMonth] = useState("all");
   const [filterYear, setFilterYear] = useState("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -399,17 +402,22 @@ export default function EarningsPage() {
     label: value === "delux" ? t.propDelux : t.propDowntown,
   }));
 
+  const activeFilterCount = [filterProperty, filterMonth, filterYear].filter(
+    (f) => f !== "all",
+  ).length;
+
   return (
     <div>
       <div className="mb-6 flex items-start justify-between gap-4">
         <div className="min-w-0">
           <AdminTitle page="earnings" />
         </div>
-        <div className="w-44 shrink-0 rounded-xl border border-line bg-brand-soft px-4 py-3 text-right text-foreground">
-          <p className="text-xs text-muted">
+        <div className="min-w-44 shrink-0 rounded-2xl border border-l-4 border-line border-l-brand bg-surface p-4 shadow-card">
+          <p className="inline-flex items-center gap-1.5 text-xs text-muted">
+            <BanknotesIcon className="h-4 w-4" aria-hidden />
             {hasSelection ? t.selectedTotal : t.total}
           </p>
-          <p className="text-xl font-extrabold tabular-nums tracking-tight text-foreground">
+          <p className="mt-0.5 text-lg font-bold tabular-nums text-foreground">
             {formatNumber(total)} €
           </p>
         </div>
@@ -440,10 +448,10 @@ export default function EarningsPage() {
               ...prev,
             ]);
           }}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-contrast shadow-brand transition hover:bg-brand-hover"
+          className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand p-2.5 text-sm font-semibold text-brand-contrast shadow-brand transition hover:bg-brand-hover sm:px-4"
         >
           <PlusIcon className="h-5 w-5" aria-hidden />
-          {t.addRow}
+          <span className="sr-only sm:not-sr-only">{t.addRow}</span>
         </button>
 
         {hasSelection && (
@@ -467,8 +475,30 @@ export default function EarningsPage() {
           </button>
         )}
 
-        <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
-          <span className="font-semibold text-foreground">{t.filterBy}</span>
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((open) => !open)}
+          aria-expanded={filtersOpen}
+          aria-label={t.filterBy}
+          title={t.filterBy}
+          className={`relative ml-auto inline-flex cursor-pointer items-center rounded-xl border border-line p-2.5 text-foreground transition hover:bg-surface-muted sm:hidden ${
+            filtersOpen ? "bg-brand-soft" : "bg-surface"
+          }`}
+        >
+          <FunnelIcon className="h-5 w-5" aria-hidden />
+          {activeFilterCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-xs font-semibold text-brand-contrast">
+              {activeFilterCount}
+            </span>
+          )}
+        </button>
+
+        <div
+          className={`${filtersOpen ? "grid" : "hidden"} w-full grid-cols-2 gap-3 sm:ml-auto sm:flex sm:w-auto sm:flex-wrap sm:items-center`}
+        >
+          <span className="hidden font-semibold text-foreground sm:inline">
+            {t.filterBy}
+          </span>
           <select
             aria-label={t.colProperty}
             value={filterProperty}

@@ -3,21 +3,24 @@
 import ConfirmModal from "@/components/ConfirmModal";
 import { TableSkeletonRows } from "@/components/AdminSkeletons";
 import DeleteButton from "@/components/DeleteButton";
+import GuestFormModal from "@/components/GuestFormModal";
+import {
+  FunnelIcon,
+  PencilSquareIcon,
+  PlusIcon,
+} from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useState } from "react";
 import { useAdminAccessCode } from "@/app/admin/AdminContext";
 import { useAdminT } from "@/app/admin/translations";
+import type { Guest } from "@/lib/guests";
 
-type Guest = {
-  id: string;
-  fullName: string;
-  egn?: string;
-  idNumber?: string;
-  birthDate: string;
-  sex: string;
-  citizenship: string;
-  apartment: string;
-  createdAt: string;
-};
+// crypto.randomUUID is unavailable on plain-http LAN addresses
+const newId = () =>
+  globalThis.crypto?.randomUUID?.() ??
+  `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+
+const filterSelectClass =
+  "cursor-pointer rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-foreground focus:border-foreground focus:ring-2 focus:ring-brand/30 focus:outline-none";
 
 export default function GuestsPage() {
   const accessCode = useAdminAccessCode();
@@ -26,6 +29,9 @@ export default function GuestsPage() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [guests, setGuests] = useState<Guest[]>([]);
   const [filterApartment, setFilterApartment] = useState<string>("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // "new" opens an empty form, a guest opens it for editing
+  const [editing, setEditing] = useState<Guest | "new" | null>(null);
   const [guestToDelete, setGuestToDelete] = useState<Guest | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -61,6 +67,18 @@ export default function GuestsPage() {
       ? guests
       : guests.filter((g) => g.apartment === filterApartment);
 
+  const closeForm = useCallback(() => setEditing(null), []);
+
+  const handleSaved = (saved: Guest) => {
+    setGuests((prev) => {
+      const exists = prev.some((g) => g.id === saved.id);
+      return exists
+        ? prev.map((g) => (g.id === saved.id ? saved : g))
+        : [saved, ...prev]; // newest first, like the server order
+    });
+    setEditing(null);
+  };
+
   const closeDeleteModal = useCallback(() => {
     if (deleting) return;
     setGuestToDelete(null);
@@ -91,28 +109,63 @@ export default function GuestsPage() {
   return (
     <>
       <div>
-        <h1 className="mb-6 text-3xl font-extrabold tracking-tight text-foreground">
+        <h1 className="mb-6 text-xl font-extrabold tracking-tight text-foreground sm:text-3xl">
           {t.guestsTitle}
         </h1>
 
         {loadFailed && (
-          <p role="alert" className="mb-4 text-center text-sm text-red-600">
+          <p role="alert" className="mb-4 text-sm text-red-600">
             {t.genericError}
           </p>
         )}
 
-        {/* Filter */}
-        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-          <label className="font-semibold text-foreground">{t.show}</label>
-          <select
-            value={filterApartment}
-            onChange={(e) => setFilterApartment(e.target.value)}
-            className="w-full min-w-0 border border-line rounded-xl p-2.5 bg-surface text-foreground sm:w-auto focus:outline-none focus:border-foreground focus:ring-2 focus:ring-brand/30"
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setEditing("new")}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand p-2.5 text-sm font-semibold text-brand-contrast shadow-brand transition hover:bg-brand-hover min-[400px]:px-4"
           >
-            <option value="all">{t.all}</option>
-            <option value="delux">{t.apartmentDelux}</option>
-            <option value="downtown">{t.apartmentDowntown}</option>
-          </select>
+            <PlusIcon className="h-5 w-5" aria-hidden />
+            <span className="sr-only min-[400px]:not-sr-only">
+              {t.guestAdd}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            aria-label={t.filterBy}
+            title={t.filterBy}
+            className={`relative ml-auto inline-flex cursor-pointer items-center rounded-xl border border-line p-2.5 text-foreground transition hover:bg-surface-muted sm:hidden ${
+              filtersOpen ? "bg-brand-soft" : "bg-surface"
+            }`}
+          >
+            <FunnelIcon className="h-5 w-5" aria-hidden />
+            {filterApartment !== "all" && (
+              <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-xs font-semibold text-brand-contrast">
+                1
+              </span>
+            )}
+          </button>
+
+          <div
+            className={`${filtersOpen ? "grid" : "hidden"} w-full grid-cols-1 gap-3 sm:ml-auto sm:flex sm:w-auto sm:flex-wrap sm:items-center`}
+          >
+            <span className="hidden font-semibold text-foreground sm:inline">
+              {t.filterBy}
+            </span>
+            <select
+              aria-label={t.colApartment}
+              value={filterApartment}
+              onChange={(e) => setFilterApartment(e.target.value)}
+              className={filterSelectClass}
+            >
+              <option value="all">{t.allProperties}</option>
+              <option value="delux">{t.propDelux}</option>
+              <option value="downtown">{t.propDowntown}</option>
+            </select>
+          </div>
         </div>
 
         {/* Table */}
@@ -127,7 +180,7 @@ export default function GuestsPage() {
               <col className="w-[12%]" />
               <col className="w-[11%]" />
               <col className="w-[11%]" />
-              <col className="w-[7%]" />
+              <col className="w-[9%]" />
             </colgroup>
             <thead className="bg-surface-muted text-foreground">
               <tr>
@@ -193,10 +246,21 @@ export default function GuestsPage() {
                         : "-"}
                     </td>
                     <td className="px-4 py-2 text-center">
-                      <DeleteButton
-                        onClick={() => setGuestToDelete(guest)}
-                        label={t.deleteAria(guest.fullName)}
-                      />
+                      <div className="flex items-center justify-center">
+                        <button
+                          type="button"
+                          onClick={() => setEditing(guest)}
+                          aria-label={t.guestEditAria(guest.fullName)}
+                          title={t.guestEditAria(guest.fullName)}
+                          className="cursor-pointer rounded-full p-1 text-muted transition hover:bg-brand-soft hover:text-brand focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
+                        >
+                          <PencilSquareIcon className="h-5 w-5" aria-hidden />
+                        </button>
+                        <DeleteButton
+                          onClick={() => setGuestToDelete(guest)}
+                          label={t.deleteAria(guest.fullName)}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -205,6 +269,18 @@ export default function GuestsPage() {
           </table>
         </div>
       </div>
+
+      {editing !== null && (
+        <GuestFormModal
+          key={editing === "new" ? "new" : editing.id}
+          guest={editing === "new" ? null : editing}
+          defaultApartment={filterApartment === "all" ? "" : filterApartment}
+          newId={newId}
+          accessCode={accessCode}
+          onSaved={handleSaved}
+          onClose={closeForm}
+        />
+      )}
 
       <ConfirmModal
         open={guestToDelete !== null}

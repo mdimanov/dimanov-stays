@@ -117,7 +117,7 @@ export function BookingsSkeleton() {
         <Skeleton className="h-11 w-44 rounded-xl sm:ml-auto" />
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid items-start gap-6 xl:grid-cols-2">
         <div className={cardClass}>
           <div className="mb-4 flex items-center gap-3">
             <Skeleton className="h-6 w-40" />
@@ -130,7 +130,7 @@ export function BookingsSkeleton() {
           </div>
         </div>
 
-        <div className="grid content-start gap-4 sm:grid-cols-2 xl:grid-cols-1">
+        <div className="grid content-start gap-4 lg:grid-cols-2">
           {Array.from({ length: 2 }, (_, i) => (
             <div key={i} className={cardClass}>
               <div className="flex items-center gap-3">

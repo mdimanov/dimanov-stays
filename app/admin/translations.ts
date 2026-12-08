@@ -21,10 +21,7 @@ const bg = {
 
   // Guests page
   guestsTitle: "Списък с гости",
-  show: "Покажи:",
   all: "Всички",
-  apartmentDelux: "Апартамент Диманов 1 Delux",
-  apartmentDowntown: "Апартамент Диманов 2 Downtown",
   colName: "Име",
   colEgn: "ЕГН",
   colDocument: "Документ №",
@@ -46,6 +43,10 @@ const bg = {
   deleting: "Изтриване...",
   cancel: "Отказ",
   deleteFailed: "Неуспешно изтриване. Опитайте отново.",
+  guestAdd: "Нов гост",
+  guestEdit: "Редакция на гост",
+  guestEditAria: (name: string) => `Редактирай ${name}`,
+  guestErrRequired: "Попълнете всички задължителни полета.",
 
   // Earnings page
   colDate: "Дата",
@@ -185,10 +186,7 @@ const en: typeof bg = {
 
   // Guests page
   guestsTitle: "Guest list",
-  show: "Show:",
   all: "All",
-  apartmentDelux: "Apartment Dimanov 1 Delux",
-  apartmentDowntown: "Apartment Dimanov 2 Downtown",
   colName: "Name",
   colEgn: "Personal ID (EGN)",
   colDocument: "Document No.",
@@ -210,6 +208,10 @@ const en: typeof bg = {
   deleting: "Deleting...",
   cancel: "Cancel",
   deleteFailed: "Failed to delete. Please try again.",
+  guestAdd: "New guest",
+  guestEdit: "Edit guest",
+  guestEditAria: (name: string) => `Edit ${name}`,
+  guestErrRequired: "Fill in all required fields.",
 
   // Earnings page
   colDate: "Date",

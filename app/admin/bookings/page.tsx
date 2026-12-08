@@ -158,9 +158,24 @@ export default function BookingsPage() {
       timeZone: "UTC",
     }).format(new Date(`${iso}T00:00:00Z`));
 
-  const selectionOptions: { value: Selection; label: string }[] = [
-    { value: "all", label: t.allProperties },
-    ...BOOKING_PROPERTIES.map((p) => ({ value: p, label: propertyLabel(p) })),
+  const selectionOptions: {
+    value: Selection;
+    label: string;
+    shortLabel: string;
+    tinyLabel: string;
+  }[] = [
+    {
+      value: "all",
+      label: t.allProperties,
+      shortLabel: t.all,
+      tinyLabel: t.all,
+    },
+    ...BOOKING_PROPERTIES.map((p) => ({
+      value: p,
+      label: propertyLabel(p),
+      shortLabel: p === "delux" ? "Delux" : "Downtown",
+      tinyLabel: p === "delux" ? "D1" : "D2",
+    })),
   ];
   const lanes: readonly BookingProperty[] =
     selection === "all" ? BOOKING_PROPERTIES : [selection];
@@ -304,13 +319,17 @@ export default function BookingsPage() {
               type="button"
               aria-pressed={selection === option.value}
               onClick={() => setSelection(option.value)}
-              className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              className={`cursor-pointer rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors sm:px-4 ${
                 selection === option.value
                   ? "bg-brand text-brand-contrast"
                   : "text-muted hover:bg-surface-muted hover:text-foreground"
               }`}
             >
-              {option.label}
+              <span className="min-[400px]:hidden">{option.tinyLabel}</span>
+              <span className="hidden min-[400px]:inline sm:hidden">
+                {option.shortLabel}
+              </span>
+              <span className="hidden sm:inline">{option.label}</span>
             </button>
           ))}
         </div>
@@ -318,14 +337,16 @@ export default function BookingsPage() {
         <button
           type="button"
           onClick={() => setEditing("new")}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-contrast shadow-brand transition hover:bg-brand-hover sm:ml-auto"
+          className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand p-2.5 text-sm font-semibold text-brand-contrast shadow-brand transition hover:bg-brand-hover min-[400px]:px-4 sm:ml-auto"
         >
           <PlusIcon className="h-5 w-5" aria-hidden />
-          {t.bookingAdd}
+          <span className="sr-only min-[400px]:not-sr-only">
+            {t.bookingAdd}
+          </span>
         </button>
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid items-start gap-6 xl:grid-cols-2">
         <BookingsCalendar
           bookings={visible}
           properties={lanes}
@@ -344,7 +365,7 @@ export default function BookingsPage() {
         {visible.length === 0 ? (
           <p className="text-sm text-muted">{t.bookingsEmpty}</p>
         ) : (
-          <div className="grid content-start gap-4 sm:grid-cols-2 xl:grid-cols-1">
+          <div className="grid content-start gap-4 lg:grid-cols-2">
             {upcoming.map((b) => renderCard(b, false))}
             {past.map((b) => renderCard(b, true))}
           </div>
