@@ -8,6 +8,7 @@ import {
   FunnelIcon,
   PlusIcon,
   XCircleIcon,
+  XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { useAdminAccessCode } from "@/app/admin/AdminContext";
 import AdminTitle from "@/app/admin/AdminTitle";
@@ -398,6 +399,13 @@ export default function ExpensesPage() {
     filterYear,
   ].filter((f) => f !== "all").length;
 
+  const clearFilters = () => {
+    setFilterPaidBy("all");
+    setFilterProperty("all");
+    setFilterMonth("all");
+    setFilterYear("all");
+  };
+
   return (
     <div>
       <div className="mb-6 flex items-start justify-between gap-4">
@@ -544,6 +552,16 @@ export default function ExpensesPage() {
               </option>
             ))}
           </select>
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="col-span-2 inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl px-3 py-2.5 text-sm font-semibold text-brand transition hover:bg-brand-soft sm:col-span-1"
+            >
+              <XMarkIcon className="h-4 w-4" aria-hidden />
+              {t.clearFilters}
+            </button>
+          )}
         </div>
       </div>
 

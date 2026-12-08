@@ -132,7 +132,7 @@ export function BookingsSkeleton() {
 
         <div className="grid content-start gap-4 lg:grid-cols-2">
           {Array.from({ length: 2 }, (_, i) => (
-            <div key={i} className={cardClass}>
+            <div key={i} className={`${cardClass} flex flex-col`}>
               <div className="flex items-center gap-3">
                 <Skeleton className="h-10 w-10 rounded-full" />
                 <div className="flex-1 space-y-2">
@@ -145,9 +145,11 @@ export function BookingsSkeleton() {
                 <Skeleton className="h-4 w-2/3" />
                 <Skeleton className="h-4 w-1/2" />
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4">
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
+              <div className="mt-auto pt-4">
+                <div className="grid grid-cols-2 gap-3 border-t border-line pt-4">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
               </div>
             </div>
           ))}

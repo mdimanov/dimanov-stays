@@ -8,6 +8,7 @@ import {
   FunnelIcon,
   PlusIcon,
   XCircleIcon,
+  XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { useAdminAccessCode } from "@/app/admin/AdminContext";
 import AdminTitle from "@/app/admin/AdminTitle";
@@ -53,11 +54,11 @@ const newId = () =>
   globalThis.crypto?.randomUUID?.() ??
   `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
 
-const emptyRow = (property = "", month = ""): Row => ({
+const emptyRow = (property = "", month = "", description = ""): Row => ({
   id: newId(),
   date: "",
   month,
-  description: "",
+  description,
   property,
   amount: "",
   reservation: "",
@@ -127,6 +128,7 @@ export default function EarningsPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterMonth, setFilterMonth] = useState("all");
   const [filterYear, setFilterYear] = useState("all");
+  const [filterSource, setFilterSource] = useState("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Rows edited since their last save, and a per-row queue so saves run in order
@@ -273,7 +275,8 @@ export default function EarningsPage() {
     (r) =>
       (filterProperty === "all" || r.property === filterProperty) &&
       (filterMonth === "all" || r.month === filterMonth) &&
-      (filterYear === "all" || rowYear(r.date) === filterYear),
+      (filterYear === "all" || rowYear(r.date) === filterYear) &&
+      (filterSource === "all" || r.description === filterSource),
   );
 
   // Only rows that are visible count as selected
@@ -402,9 +405,19 @@ export default function EarningsPage() {
     label: value === "delux" ? t.propDelux : t.propDowntown,
   }));
 
-  const activeFilterCount = [filterProperty, filterMonth, filterYear].filter(
-    (f) => f !== "all",
-  ).length;
+  const activeFilterCount = [
+    filterProperty,
+    filterMonth,
+    filterYear,
+    filterSource,
+  ].filter((f) => f !== "all").length;
+
+  const clearFilters = () => {
+    setFilterProperty("all");
+    setFilterMonth("all");
+    setFilterYear("all");
+    setFilterSource("all");
+  };
 
   return (
     <div>
@@ -444,6 +457,7 @@ export default function EarningsPage() {
               emptyRow(
                 filterProperty === "all" ? "" : filterProperty,
                 filterMonth === "all" ? "" : filterMonth,
+                filterSource === "all" ? "" : filterSource,
               ),
               ...prev,
             ]);
@@ -513,6 +527,19 @@ export default function EarningsPage() {
             ))}
           </select>
           <select
+            aria-label={t.colSource}
+            value={filterSource}
+            onChange={(e) => setFilterSource(e.target.value)}
+            className={filterSelectClass}
+          >
+            <option value="all">{t.allSources}</option>
+            {descriptionOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <select
             aria-label={t.colMonth}
             value={filterMonth}
             onChange={(e) => setFilterMonth(e.target.value)}
@@ -538,6 +565,16 @@ export default function EarningsPage() {
               </option>
             ))}
           </select>
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="col-span-2 inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl px-3 py-2.5 text-sm font-semibold text-brand transition hover:bg-brand-soft sm:col-span-1"
+            >
+              <XMarkIcon className="h-4 w-4" aria-hidden />
+              {t.clearFilters}
+            </button>
+          )}
         </div>
       </div>
 
@@ -569,7 +606,7 @@ export default function EarningsPage() {
               </th>
               <th className={headClass}>{t.colDate}</th>
               <th className={headClass}>{t.colMonth}</th>
-              <th className={headClass}>{t.colDescription}</th>
+              <th className={headClass}>{t.colSource}</th>
               <th className={headClass}>{t.colProperty}</th>
               <th className={`${headClass} text-right`}>{t.colAmount}</th>
               <th className={headClass}>{t.colReservation}</th>

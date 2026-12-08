@@ -74,8 +74,8 @@ function Kpi({
   );
 }
 
-const PROPERTY_COLORS = { delux: "brand", downtown: "amber" } as const;
-const DOT_CLASSES = { brand: "bg-brand", amber: "bg-amber-400" } as const;
+const PROPERTY_COLORS = { delux: "amber", downtown: "blue" } as const;
+const DOT_CLASSES = { amber: "bg-amber-500", blue: "bg-blue-500" } as const;
 
 type CompareRow = {
   label: string;
@@ -478,8 +478,8 @@ export default function DashboardPage() {
         <Card title={t.chartMonthly} className="xl:col-span-2">
           <Legend
             items={[
-              { label: t.earnings, color: "brand" },
-              { label: t.expenses, color: "amber" },
+              { label: t.earnings, color: "green" },
+              { label: t.expenses, color: "red" },
             ]}
           />
           <GroupedBarChart
@@ -487,8 +487,8 @@ export default function DashboardPage() {
             labels={monthLabels}
             format={money}
             series={[
-              { label: t.earnings, values: stats.earnings, color: "brand" },
-              { label: t.expenses, values: stats.expenses, color: "amber" },
+              { label: t.earnings, values: stats.earnings, color: "green" },
+              { label: t.expenses, values: stats.expenses, color: "red" },
             ]}
           />
         </Card>

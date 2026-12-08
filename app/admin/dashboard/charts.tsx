@@ -5,11 +5,23 @@
 const COLORS = {
   brand: { fill: "fill-brand", stroke: "stroke-brand", bg: "bg-brand" },
   amber: {
-    fill: "fill-amber-400",
-    stroke: "stroke-amber-400",
-    bg: "bg-amber-400",
+    fill: "fill-amber-500",
+    stroke: "stroke-amber-500",
+    bg: "bg-amber-500",
+  },
+  lime: {
+    fill: "fill-lime-500",
+    stroke: "stroke-lime-500",
+    bg: "bg-lime-500",
   },
   sky: { fill: "fill-sky-500", stroke: "stroke-sky-500", bg: "bg-sky-500" },
+  blue: { fill: "fill-blue-500", stroke: "stroke-blue-500", bg: "bg-blue-500" },
+  green: {
+    fill: "fill-green-500",
+    stroke: "stroke-green-500",
+    bg: "bg-green-500",
+  },
+  red: { fill: "fill-red-500", stroke: "stroke-red-500", bg: "bg-red-500" },
   rose: { fill: "fill-rose-500", stroke: "stroke-rose-500", bg: "bg-rose-500" },
 } as const;
 

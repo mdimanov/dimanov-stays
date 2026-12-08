@@ -1,9 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
-  ArrowLeftStartOnRectangleIcon,
-  ArrowRightEndOnRectangleIcon,
+  ArrowsRightLeftIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "@heroicons/react/24/outline";
@@ -14,26 +13,38 @@ import {
   type BookingProperty,
 } from "@/lib/bookings";
 
-// Same colours as the dashboard charts: Delux = brand, Downtown = amber
+// Dimanov 1 (delux) = amber, Dimanov 2 (downtown) = blue; same colours as the dashboard charts
 export const PROPERTY_STYLES: Record<
   BookingProperty,
-  { band: string; text: string; dot: string; accent: string }
+  { band: string; text: string; dot: string; accent: string; ring: string }
 > = {
   delux: {
-    band: "bg-brand",
-    text: "text-brand-contrast",
-    dot: "bg-brand",
-    accent: "border-l-brand",
-  },
-  downtown: {
     band: "bg-amber-400",
     text: "text-amber-950",
-    dot: "bg-amber-400",
-    accent: "border-l-amber-400",
+    dot: "bg-amber-500",
+    accent: "border-l-amber-500",
+    ring: "ring-amber-500",
+  },
+  downtown: {
+    band: "bg-blue-400",
+    text: "text-blue-950",
+    dot: "bg-blue-500",
+    accent: "border-l-blue-500",
+    ring: "ring-blue-500",
   },
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
+
+// Solid dot that stays readable at small sizes; the side of the cell tells arrival (right half) from check-out (left half)
+function StayMarker() {
+  return (
+    <span
+      aria-hidden
+      className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-current"
+    />
+  );
+}
 
 type Props = {
   bookings: Booking[];
@@ -42,6 +53,7 @@ type Props = {
   year: number;
   month: number; // 0-11
   todayISO: string;
+  selectedId?: string | null; // reservation picked on the calendar
   onPrev: () => void;
   onNext: () => void;
   onToday: () => void;
@@ -55,12 +67,15 @@ export default function BookingsCalendar({
   year,
   month,
   todayISO,
+  selectedId,
   onPrev,
   onNext,
   onToday,
   onSelect,
 }: Props) {
   const t = useAdminT();
+  // Booking under the mouse; all of its day cells light up together
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const offset = (new Date(year, month, 1).getDay() + 6) % 7; // Monday first
@@ -78,11 +93,14 @@ export default function BookingsCalendar({
         {segments.map((b) => {
           const arrive = b.checkIn === iso;
           const depart = b.checkOut === iso;
+          // While one reservation is picked, the others fade back
+          const faded = selectedId ? b.id !== selectedId : false;
+          // -right-px runs the band over the day-cell border, so a stay reads as one continuous bar
           const shape = arrive
-            ? "left-1/2 right-0 justify-start rounded-l-full pl-1"
+            ? "left-1/2 -right-px justify-start rounded-l-full pl-1.5"
             : depart
-              ? "left-0 right-1/2 justify-end rounded-r-full pr-1"
-              : "inset-x-0";
+              ? "left-0 right-1/2 justify-end rounded-r-full pr-1.5"
+              : "left-0 -right-px";
 
           // Name is written once per week row, on the first day of the stay or the row
           let label: ReactNode = null;
@@ -96,7 +114,7 @@ export default function BookingsCalendar({
               <span
                 key={`${b.id}-label`}
                 aria-hidden
-                className={`pointer-events-none absolute inset-y-0 z-10 flex items-center truncate text-[10px] leading-none font-semibold whitespace-nowrap sm:text-xs ${style.text}`}
+                className={`pointer-events-none absolute inset-y-0 z-10 flex items-center truncate text-[10px] leading-none font-medium whitespace-nowrap transition-opacity sm:text-xs ${faded ? "opacity-40" : ""} ${style.text}`}
                 style={{
                   left: `calc(${start * 100}% + ${inset}px)`,
                   width: `calc(${(end - start) * 100}% - ${inset + 6}px)`,
@@ -111,23 +129,19 @@ export default function BookingsCalendar({
             <button
               key={b.id}
               type="button"
+              data-booking-band
+              aria-pressed={selectedId === b.id}
               onClick={() => onSelect(b)}
+              onPointerEnter={(e) => {
+                if (e.pointerType === "mouse") setHoveredId(b.id);
+              }}
+              onPointerLeave={() => setHoveredId(null)}
               title={`${b.guest}: ${b.checkIn} → ${b.checkOut}`}
               aria-label={`${b.guest}: ${b.checkIn} → ${b.checkOut}`}
-              className={`absolute inset-y-0 flex cursor-pointer items-center transition hover:brightness-110 ${shape} ${style.band} ${style.text}`}
+              className={`absolute inset-y-0 flex cursor-pointer items-center transition ${hoveredId === b.id ? "brightness-110" : ""} ${faded ? "opacity-40" : ""} ${shape} ${style.band} ${style.text}`}
             >
-              {arrive && (
-                <ArrowRightEndOnRectangleIcon
-                  className="h-3.5 w-3.5 shrink-0"
-                  aria-hidden
-                />
-              )}
-              {depart && (
-                <ArrowLeftStartOnRectangleIcon
-                  className="h-3.5 w-3.5 shrink-0"
-                  aria-hidden
-                />
-              )}
+              {arrive && <StayMarker />}
+              {depart && <StayMarker />}
             </button>,
             label,
           ];
@@ -179,12 +193,16 @@ export default function BookingsCalendar({
           </span>
         ))}
         <span className="inline-flex items-center gap-1.5">
-          <ArrowRightEndOnRectangleIcon className="h-4 w-4" aria-hidden />
+          <StayMarker />
           {t.bookingArrival}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <ArrowLeftStartOnRectangleIcon className="h-4 w-4" aria-hidden />
+          <StayMarker />
           {t.bookingCheckOut}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <ArrowsRightLeftIcon className="h-4 w-4" aria-hidden />
+          {t.bookingSameDay}
         </span>
       </div>
 
@@ -212,6 +230,12 @@ export default function BookingsCalendar({
 
             const iso = `${year}-${pad(month + 1)}-${pad(day)}`;
             const isToday = iso === todayISO;
+            // Properties where one guest leaves and another arrives on this day
+            const turnovers = properties.filter(
+              (p) =>
+                bookings.some((b) => b.property === p && b.checkOut === iso) &&
+                bookings.some((b) => b.property === p && b.checkIn === iso),
+            );
 
             return (
               <div
@@ -225,6 +249,19 @@ export default function BookingsCalendar({
                 >
                   {day}
                 </span>
+                {turnovers.length > 0 && (
+                  <span
+                    role="img"
+                    title={`${t.bookingSameDay}: ${turnovers.map(propertyLabel).join(", ")}`}
+                    aria-label={`${t.bookingSameDay}: ${turnovers.map(propertyLabel).join(", ")}`}
+                    className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-surface sm:h-6 sm:w-6"
+                  >
+                    <ArrowsRightLeftIcon
+                      className="h-3 w-3 sm:h-3.5 sm:w-3.5"
+                      aria-hidden
+                    />
+                  </span>
+                )}
                 <div className="flex min-h-0 flex-1 flex-col gap-0.5 pb-1">
                   {properties.map((p) => renderLane(p, iso, day))}
                 </div>

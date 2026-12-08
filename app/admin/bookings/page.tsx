@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ArrowLeftStartOnRectangleIcon,
   ArrowRightEndOnRectangleIcon,
+  ArrowsRightLeftIcon,
   BanknotesIcon,
   MoonIcon,
   PencilSquareIcon,
@@ -12,6 +13,7 @@ import {
   UserIcon,
   UsersIcon,
 } from "@heroicons/react/24/outline";
+import { BellAlertIcon } from "@heroicons/react/24/solid";
 import { useAdminAccessCode } from "@/app/admin/AdminContext";
 import AdminTitle from "@/app/admin/AdminTitle";
 import BookingsCalendar, {
@@ -61,6 +63,8 @@ export default function BookingsPage() {
   const [toDelete, setToDelete] = useState<Booking | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  // Booking picked on the calendar; its card in the list is highlighted
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -87,6 +91,28 @@ export default function BookingsPage() {
   }, [accessCode]);
 
   const closeForm = useCallback(() => setEditing(null), []);
+
+  useEffect(() => {
+    if (!highlightedId) return;
+    document
+      .getElementById(`booking-${highlightedId}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [highlightedId]);
+
+  // A click anywhere else clears the highlight; calendar bands and the
+  // highlighted card itself handle their own clicks
+  useEffect(() => {
+    if (!highlightedId) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest("[data-booking-band]")) return;
+      if (target.closest(`#booking-${CSS.escape(highlightedId)}`)) return;
+      setHighlightedId(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [highlightedId]);
 
   const handleSaved = (saved: Booking) => {
     setBookings((prev) =>
@@ -189,6 +215,8 @@ export default function BookingsPage() {
   const todayISO = toISO(now);
   const upcoming = visible.filter((b) => b.checkOut >= todayISO);
   const past = visible.filter((b) => b.checkOut < todayISO).reverse();
+  // Visible bookings are sorted by arrival, so this is the next arrival from today on
+  const nextBookingId = visible.find((b) => b.checkIn >= todayISO)?.id;
   const focusISO = upcoming[0]
     ? upcoming[0].checkIn > todayISO
       ? upcoming[0].checkIn
@@ -207,11 +235,29 @@ export default function BookingsPage() {
   const renderCard = (b: Booking, isPast: boolean) => {
     const nights = bookingNights(b.checkIn, b.checkOut);
     const style = PROPERTY_STYLES[b.property];
+    // Same property: another guest leaves on our arrival day / arrives on our check-out day
+    const leavingToday = bookings.find(
+      (o) =>
+        o.id !== b.id && o.property === b.property && o.checkOut === b.checkIn,
+    );
+    const arrivingToday = bookings.find(
+      (o) =>
+        o.id !== b.id && o.property === b.property && o.checkIn === b.checkOut,
+    );
 
     return (
       <article
         key={b.id}
-        className={`rounded-2xl border border-l-4 border-line bg-surface p-4 shadow-card ${style.accent} ${isPast ? "opacity-70" : ""}`}
+        id={`booking-${b.id}`}
+        className={`flex scroll-mt-20 flex-col rounded-2xl border border-l-4 border-line bg-surface p-4 shadow-card transition ${style.accent} ${
+          b.id === highlightedId
+            ? `ring-1 ${style.ring}`
+            : highlightedId
+              ? "opacity-40 grayscale"
+              : isPast
+                ? "opacity-70"
+                : ""
+        }`}
       >
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
@@ -225,6 +271,12 @@ export default function BookingsPage() {
               <span className={`h-2 w-2 rounded-full ${style.dot}`} />
               {propertyLabel(b.property)}
             </p>
+            {b.id === nextBookingId && (
+              <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-green-600 px-2 py-0.5 text-xs font-semibold text-white motion-safe:animate-pulse">
+                <BellAlertIcon className="h-3 w-3" aria-hidden />
+                {t.bookingUpcoming}
+              </span>
+            )}
           </div>
           <div className="flex shrink-0 items-center">
             <button
@@ -277,24 +329,49 @@ export default function BookingsPage() {
           </div>
         </dl>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4">
-          <div>
-            <p className="inline-flex items-center gap-1.5 text-xs text-muted">
-              <BanknotesIcon className="h-4 w-4" aria-hidden />
-              {t.bookingRevenue}
-            </p>
-            <p className="mt-0.5 text-lg font-bold text-foreground">
-              {money(b.revenue)}
-            </p>
+        {(leavingToday || arrivingToday) && (
+          <div className="mt-4 space-y-1.5 rounded-xl bg-surface-muted px-3 py-2 text-sm font-medium text-foreground">
+            {leavingToday && (
+              <p className="flex items-start gap-2">
+                <ArrowsRightLeftIcon
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  aria-hidden
+                />
+                {t.bookingSameDayBefore(leavingToday.guest)}
+              </p>
+            )}
+            {arrivingToday && (
+              <p className="flex items-start gap-2">
+                <ArrowsRightLeftIcon
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  aria-hidden
+                />
+                {t.bookingSameDayAfter(arrivingToday.guest)}
+              </p>
+            )}
           </div>
-          <div>
-            <p className="inline-flex items-center gap-1.5 text-xs text-muted">
-              <ReceiptPercentIcon className="h-4 w-4" aria-hidden />
-              {t.bookingCommission}
-            </p>
-            <p className="mt-0.5 text-lg font-bold text-foreground">
-              {money(b.commission)}
-            </p>
+        )}
+
+        <div className="mt-auto pt-4">
+          <div className="grid grid-cols-2 gap-3 border-t border-line pt-4">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-xs text-muted">
+                <BanknotesIcon className="h-4 w-4" aria-hidden />
+                {t.bookingRevenue}
+              </p>
+              <p className="mt-0.5 text-lg font-bold text-foreground">
+                {money(b.revenue)}
+              </p>
+            </div>
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-xs text-muted">
+                <ReceiptPercentIcon className="h-4 w-4" aria-hidden />
+                {t.bookingCommission}
+              </p>
+              <p className="mt-0.5 text-lg font-bold text-foreground">
+                {money(b.commission)}
+              </p>
+            </div>
           </div>
         </div>
       </article>
@@ -354,12 +431,15 @@ export default function BookingsPage() {
           year={current.year}
           month={current.month}
           todayISO={todayISO}
+          selectedId={highlightedId}
           onPrev={() => shiftMonth(-1)}
           onNext={() => shiftMonth(1)}
           onToday={() =>
             setView({ year: now.getFullYear(), month: now.getMonth() })
           }
-          onSelect={setEditing}
+          onSelect={(b) =>
+            setHighlightedId((prev) => (prev === b.id ? null : b.id))
+          }
         />
 
         {visible.length === 0 ? (
