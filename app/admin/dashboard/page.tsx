@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useAdminAccessCode } from "@/app/admin/AdminContext";
 import AdminTitle from "@/app/admin/AdminTitle";
 import { useAdminT } from "@/app/admin/translations";
+import { DashboardSkeleton } from "@/components/AdminSkeletons";
 import { useLang } from "@/app/context/LangContext";
 import {
   BarList,
@@ -214,12 +215,13 @@ export default function DashboardPage() {
         <div className="mb-6">
           <AdminTitle page="dashboard" />
         </div>
-        <p
-          role={failed ? "alert" : undefined}
-          className={`text-sm ${failed ? "text-red-600" : "text-muted"}`}
-        >
-          {failed ? t.genericError : t.loading}
-        </p>
+        {failed ? (
+          <p role="alert" className="text-sm text-red-600">
+            {t.genericError}
+          </p>
+        ) : (
+          <DashboardSkeleton />
+        )}
       </div>
     );
   }

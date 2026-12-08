@@ -1,6 +1,7 @@
 "use client";
 
 import ConfirmModal from "@/components/ConfirmModal";
+import { TableSkeletonRows } from "@/components/AdminSkeletons";
 import DeleteButton from "@/components/DeleteButton";
 import { useCallback, useEffect, useState } from "react";
 import { useAdminAccessCode } from "@/app/admin/AdminContext";
@@ -145,11 +146,7 @@ export default function GuestsPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={9} className="text-center p-4 text-muted">
-                    {t.loading}
-                  </td>
-                </tr>
+                <TableSkeletonRows cols={9} />
               ) : filteredGuests.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="text-center p-4 text-muted">

@@ -10,6 +10,7 @@ import {
 import { useAdminAccessCode } from "@/app/admin/AdminContext";
 import AdminTitle from "@/app/admin/AdminTitle";
 import ConfirmModal from "@/components/ConfirmModal";
+import { TableSkeletonRows } from "@/components/AdminSkeletons";
 import DeleteButton from "@/components/DeleteButton";
 import { useAdminT } from "@/app/admin/translations";
 import { rowYear, yearOptionsOf } from "@/lib/earnings";
@@ -554,11 +555,7 @@ export default function EarningsPage() {
           </thead>
           <tbody>
             {loading ? (
-              <tr>
-                <td colSpan={11} className="p-4 text-center text-muted">
-                  {t.loading}
-                </td>
-              </tr>
+              <TableSkeletonRows cols={11} bordered />
             ) : visibleRows.length === 0 ? (
               <tr>
                 <td colSpan={11} className="p-4 text-center text-muted">

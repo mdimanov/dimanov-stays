@@ -20,6 +20,7 @@ import BookingsCalendar, {
 import { useAdminT } from "@/app/admin/translations";
 import { useLang } from "@/app/context/LangContext";
 import BookingFormModal from "@/components/BookingFormModal";
+import { BookingsSkeleton } from "@/components/AdminSkeletons";
 import ConfirmModal from "@/components/ConfirmModal";
 import DeleteButton from "@/components/DeleteButton";
 import {
@@ -128,12 +129,13 @@ export default function BookingsPage() {
         <div className="mb-6">
           <AdminTitle page="bookings" />
         </div>
-        <p
-          role={loadFailed ? "alert" : undefined}
-          className={`text-sm ${loadFailed ? "text-red-600" : "text-muted"}`}
-        >
-          {loadFailed ? t.genericError : t.loading}
-        </p>
+        {loadFailed ? (
+          <p role="alert" className="text-sm text-red-600">
+            {t.genericError}
+          </p>
+        ) : (
+          <BookingsSkeleton />
+        )}
       </div>
     );
   }
