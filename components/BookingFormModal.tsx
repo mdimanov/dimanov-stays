@@ -11,6 +11,7 @@ import {
   type Booking,
 } from "@/lib/bookings";
 import { parseAmount } from "@/lib/earnings";
+import DatePicker from "@/components/DatePicker";
 
 type Props = {
   booking: Booking | null; // null = a new booking
@@ -213,11 +214,10 @@ export default function BookingFormModal({
             <label htmlFor="booking-in" className={labelClass}>
               {t.bookingArrival}
             </label>
-            <input
+            <DatePicker
               id="booking-in"
-              type="date"
               value={checkIn}
-              onChange={(e) => handleCheckIn(e.target.value)}
+              onChange={handleCheckIn}
               className={fieldClass}
             />
           </div>
@@ -225,12 +225,11 @@ export default function BookingFormModal({
             <label htmlFor="booking-out" className={labelClass}>
               {t.bookingCheckOut}
             </label>
-            <input
+            <DatePicker
               id="booking-out"
-              type="date"
               min={checkIn || undefined}
               value={checkOut}
-              onChange={(e) => setCheckOut(e.target.value)}
+              onChange={setCheckOut}
               className={fieldClass}
             />
           </div>

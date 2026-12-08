@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAdminT } from "@/app/admin/translations";
+import DatePicker from "@/components/DatePicker";
 import { isValidDate } from "@/lib/bookings";
 import {
   BULGARIAN,
@@ -213,11 +214,10 @@ export default function GuestFormModal({
             <label htmlFor="guest-birth" className={labelClass}>
               {t.colBirthDate}
             </label>
-            <input
+            <DatePicker
               id="guest-birth"
-              type="date"
               value={birthDate}
-              onChange={(e) => setBirthDate(e.target.value)}
+              onChange={setBirthDate}
               className={fieldClass}
             />
           </div>

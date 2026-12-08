@@ -13,6 +13,7 @@ import {
 import { useAdminAccessCode } from "@/app/admin/AdminContext";
 import AdminTitle from "@/app/admin/AdminTitle";
 import ConfirmModal from "@/components/ConfirmModal";
+import DatePicker from "@/components/DatePicker";
 import { TableSkeletonRows } from "@/components/AdminSkeletons";
 import DeleteButton from "@/components/DeleteButton";
 import { useAdminT } from "@/app/admin/translations";
@@ -363,6 +364,16 @@ export default function EarningsPage() {
     </td>
   );
 
+  const dateCell = (row: Row) => (
+    <td className="border border-line p-0">
+      <DatePicker
+        value={row.date}
+        onChange={(value) => updateField(row.id, "date", value)}
+        className={inputClass}
+      />
+    </td>
+  );
+
   const selectCell = (
     row: Row,
     field: "month" | "description" | "property",
@@ -651,10 +662,7 @@ export default function EarningsPage() {
                       className="h-4 w-4 cursor-pointer align-middle"
                     />
                   </td>
-                  {textCell(row, "date", {
-                    type: "date",
-                    className: "scheme-light dark:scheme-dark",
-                  })}
+                  {dateCell(row)}
                   {selectCell(row, "month", monthOptions)}
                   {selectCell(row, "description", descriptionOptions)}
                   {selectCell(row, "property", propertyOptions)}
