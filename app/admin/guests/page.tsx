@@ -5,9 +5,11 @@ import { TableSkeletonRows } from "@/components/AdminSkeletons";
 import DeleteButton from "@/components/DeleteButton";
 import GuestFormModal from "@/components/GuestFormModal";
 import {
+  CheckCircleIcon,
   FunnelIcon,
   PencilSquareIcon,
   PlusIcon,
+  XCircleIcon,
 } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useState } from "react";
 import { useAdminAccessCode } from "@/app/admin/AdminContext";
@@ -35,6 +37,8 @@ export default function GuestsPage() {
   const [guestToDelete, setGuestToDelete] = useState<Guest | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -67,13 +71,69 @@ export default function GuestsPage() {
       ? guests
       : guests.filter((g) => g.apartment === filterApartment);
 
+  // Only guests that are visible count as selected
+  const selectedGuests = filteredGuests.filter((g) => selectedIds.has(g.id));
+  const hasSelection = selectedGuests.length > 0;
+  const unregisterMode =
+    hasSelection && selectedGuests.every((g) => g.registered);
+  const allSelected =
+    filteredGuests.length > 0 &&
+    selectedGuests.length === filteredGuests.length;
+
+  const toggleSelected = (id: string, checked: boolean) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  const toggleSelectAll = (checked: boolean) =>
+    setSelectedIds(
+      checked ? new Set(filteredGuests.map((g) => g.id)) : new Set(),
+    );
+
+  // Registers the selected guests, or removes the mark when all of them already have it
+  const applyRegistered = async () => {
+    const registered = !unregisterMode;
+    const previous = new Map(selectedGuests.map((g) => [g.id, !!g.registered]));
+    const ids = [...previous.keys()];
+
+    // Show the change right away and roll it back if saving fails
+    setGuests((prev) =>
+      prev.map((g) => (previous.has(g.id) ? { ...g, registered } : g)),
+    );
+    setSelectedIds(new Set());
+
+    try {
+      const res = await fetch("/api/guests", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-access-code": accessCode,
+        },
+        body: JSON.stringify({ ids, registered }),
+      });
+      if (!res.ok) throw new Error("Save failed");
+      setSaveFailed(false);
+    } catch (err) {
+      console.error(err);
+      setGuests((prev) =>
+        prev.map((g) =>
+          previous.has(g.id) ? { ...g, registered: previous.get(g.id) } : g,
+        ),
+      );
+      setSaveFailed(true);
+    }
+  };
+
   const closeForm = useCallback(() => setEditing(null), []);
 
   const handleSaved = (saved: Guest) => {
     setGuests((prev) => {
       const exists = prev.some((g) => g.id === saved.id);
       return exists
-        ? prev.map((g) => (g.id === saved.id ? saved : g))
+        ? prev.map((g) => (g.id === saved.id ? { ...g, ...saved } : g))
         : [saved, ...prev]; // newest first, like the server order
     });
     setEditing(null);
@@ -118,6 +178,11 @@ export default function GuestsPage() {
             {t.genericError}
           </p>
         )}
+        {saveFailed && (
+          <p role="alert" className="mb-4 text-sm text-red-600">
+            {t.saveFailed}
+          </p>
+        )}
 
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <button
@@ -130,6 +195,27 @@ export default function GuestsPage() {
               {t.guestAdd}
             </span>
           </button>
+
+          {hasSelection && (
+            <button
+              type="button"
+              onClick={applyRegistered}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                unregisterMode
+                  ? "border border-line bg-surface text-foreground hover:bg-surface-muted"
+                  : "bg-green-600 text-white hover:bg-green-700"
+              }`}
+            >
+              {unregisterMode ? (
+                <XCircleIcon className="h-5 w-5" aria-hidden />
+              ) : (
+                <CheckCircleIcon className="h-5 w-5" aria-hidden />
+              )}
+              {unregisterMode
+                ? t.guestUnregisterSelected(selectedGuests.length)
+                : t.guestRegisterSelected(selectedGuests.length)}
+            </button>
+          )}
 
           <button
             type="button"
@@ -172,18 +258,28 @@ export default function GuestsPage() {
         <div className="relative w-full overflow-x-auto rounded-2xl border border-line shadow-card">
           <table className="w-full min-w-5xl table-fixed bg-surface text-sm [&_td]:truncate [&_th]:truncate">
             <colgroup>
-              <col className="w-[18%]" />
+              <col className="w-[4%]" />
+              <col className="w-[17%]" />
+              <col className="w-[10%]" />
               <col className="w-[11%]" />
-              <col className="w-[12%]" />
+              <col className="w-[10%]" />
+              <col className="w-[6%]" />
               <col className="w-[11%]" />
-              <col className="w-[7%]" />
-              <col className="w-[12%]" />
+              <col className="w-[10%]" />
+              <col className="w-[10%]" />
               <col className="w-[11%]" />
-              <col className="w-[11%]" />
-              <col className="w-[9%]" />
             </colgroup>
             <thead className="bg-surface-muted text-foreground">
               <tr>
+                <th className="px-2 py-2">
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    aria-label={t.selectAll}
+                    onChange={(e) => toggleSelectAll(e.target.checked)}
+                    className="h-4 w-4 cursor-pointer align-middle"
+                  />
+                </th>
                 <th className="px-4 py-2 text-left">{t.colName}</th>
                 <th className="px-4 py-2">{t.colEgn}</th>
                 <th className="px-4 py-2">{t.colDocument}</th>
@@ -199,10 +295,10 @@ export default function GuestsPage() {
             </thead>
             <tbody>
               {loading ? (
-                <TableSkeletonRows cols={9} />
+                <TableSkeletonRows cols={10} />
               ) : filteredGuests.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="text-center p-4 text-muted">
+                  <td colSpan={10} className="text-center p-4 text-muted">
                     {t.noGuests}
                   </td>
                 </tr>
@@ -210,8 +306,25 @@ export default function GuestsPage() {
                 filteredGuests.map((guest) => (
                   <tr
                     key={guest.id}
-                    className="h-9 border-t border-line transition hover:bg-brand-soft [&>td]:py-0"
+                    className={`h-9 border-t border-line transition [&>td]:py-0 ${
+                      guest.registered
+                        ? "bg-green-100 dark:bg-green-900/30"
+                        : selectedIds.has(guest.id)
+                          ? "bg-brand-soft"
+                          : "hover:bg-brand-soft"
+                    }`}
                   >
+                    <td className="px-2 py-2 text-center">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(guest.id)}
+                        aria-label={t.selectRow}
+                        onChange={(e) =>
+                          toggleSelected(guest.id, e.target.checked)
+                        }
+                        className="h-4 w-4 cursor-pointer align-middle"
+                      />
+                    </td>
                     <td className="px-4 py-2 text-gray-900 dark:text-white">
                       {guest.fullName}
                     </td>

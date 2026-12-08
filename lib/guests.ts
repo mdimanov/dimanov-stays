@@ -8,6 +8,7 @@ export type Guest = {
   citizenship: string;
   apartment: string;
   createdAt: string;
+  registered?: boolean; // entered in the national tourism register
 };
 
 export const GUEST_APARTMENTS = ["delux", "downtown"] as const;

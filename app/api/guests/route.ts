@@ -86,6 +86,51 @@ export async function PUT(req: NextRequest) {
   }
 }
 
+// Admin only: mark many guests as registered (or not) in one batch
+export async function PATCH(req: NextRequest) {
+  if (!hasGuestsAccess(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = await req.json();
+    if (typeof parsed !== "object" || parsed === null) throw new Error();
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const { ids, registered } = body;
+  const valid =
+    Array.isArray(ids) &&
+    ids.length > 0 &&
+    ids.length <= 400 &&
+    ids.every((id) => typeof id === "string" && ID_PATTERN.test(id)) &&
+    typeof registered === "boolean";
+
+  if (!valid) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+
+  try {
+    const batch = db.batch();
+    const updatedAt = new Date().toISOString();
+    for (const id of ids as string[]) {
+      batch.update(db.collection("guests").doc(id), { registered, updatedAt });
+    }
+    await batch.commit();
+
+    return NextResponse.json({ count: (ids as string[]).length, registered });
+  } catch (err) {
+    console.error("Firestore Admin Error:", err);
+    return NextResponse.json(
+      { error: "Failed to update guests" },
+      { status: 500 },
+    );
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const data = await req.json();
