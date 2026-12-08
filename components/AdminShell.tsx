@@ -4,11 +4,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  Bars3Icon,
   BanknotesIcon,
   CalendarDaysIcon,
   ChartBarIcon,
   CreditCardIcon,
   UsersIcon,
+  XMarkIcon,
 } from "@heroicons/react/24/outline";
 import AccessCodeModal from "@/components/AccessCodeModal";
 import BrandHeader from "@/components/BrandHeader";
@@ -79,6 +81,17 @@ export default function AdminShell({
   const [codeError, setCodeError] = useState<string | null>(null);
   // True until a saved code (if any) has been checked, so the modal doesn't flash
   const [restoring, setRestoring] = useState(true);
+  // Mobile drawer; on larger screens the menu is always shown
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
 
   useEffect(() => {
     const restore = async () => {
@@ -161,7 +174,20 @@ export default function AdminShell({
   return (
     <AdminAccessProvider value={accessCode}>
       <div className="flex flex-1">
-        <aside className="sticky top-0 h-dvh w-16 shrink-0 self-start overflow-y-auto border-r border-line bg-surface-muted sm:w-56">
+        {/* Dims the page behind the open drawer on mobile */}
+        <div
+          aria-hidden
+          onClick={() => setMenuOpen(false)}
+          className={`fixed inset-x-0 top-16 bottom-0 z-20 bg-black/40 transition-opacity duration-300 sm:hidden ${
+            menuOpen ? "opacity-100" : "pointer-events-none opacity-0"
+          }`}
+        />
+        <aside
+          id="admin-menu"
+          className={`fixed top-16 bottom-0 left-0 z-20 w-64 overflow-y-auto border-r border-line bg-surface-muted transition-[transform,visibility] duration-300 ease-out sm:sticky sm:top-0 sm:bottom-auto sm:h-dvh sm:w-56 sm:shrink-0 sm:translate-x-0 sm:self-start sm:visible ${
+            menuOpen ? "translate-x-0" : "invisible -translate-x-full"
+          }`}
+        >
           <nav aria-label={t.navLabel} className="p-2">
             <ul className="flex flex-col gap-1">
               {menu.map(({ href, key, Icon }) => {
@@ -172,15 +198,15 @@ export default function AdminShell({
                     <Link
                       href={appHref(href)}
                       aria-current={active ? "page" : undefined}
-                      title={label}
-                      className={`flex items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors sm:justify-start ${
+                      onClick={() => setMenuOpen(false)}
+                      className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
                         active
                           ? "bg-brand text-brand-contrast"
                           : "text-muted hover:bg-surface hover:text-foreground"
                       }`}
                     >
                       <Icon className="h-6 w-6 shrink-0" aria-hidden />
-                      <span className="sr-only sm:not-sr-only">{label}</span>
+                      <span>{label}</span>
                     </Link>
                   </li>
                 );
@@ -190,7 +216,33 @@ export default function AdminShell({
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <BrandHeader fullWidth badge="Admin" />
+          <BrandHeader
+            fullWidth
+            badge="Admin"
+            leading={
+              <button
+                type="button"
+                onClick={() => setMenuOpen((open) => !open)}
+                aria-expanded={menuOpen}
+                aria-controls="admin-menu"
+                aria-label={menuOpen ? t.closeMenu : t.openMenu}
+                className="relative -ml-2 h-10 w-10 shrink-0 cursor-pointer rounded-xl text-foreground transition hover:bg-surface-muted sm:hidden"
+              >
+                <Bars3Icon
+                  className={`absolute inset-0 m-auto h-6 w-6 transition duration-300 ${
+                    menuOpen ? "rotate-90 opacity-0" : "rotate-0 opacity-100"
+                  }`}
+                  aria-hidden
+                />
+                <XMarkIcon
+                  className={`absolute inset-0 m-auto h-6 w-6 transition duration-300 ${
+                    menuOpen ? "rotate-0 opacity-100" : "-rotate-90 opacity-0"
+                  }`}
+                  aria-hidden
+                />
+              </button>
+            }
+          />
           <main className="w-full min-w-0 flex-1 overflow-x-clip bg-background p-4 sm:p-6">
             {children}
           </main>

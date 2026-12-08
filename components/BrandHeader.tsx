@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { HomeModernIcon } from "@heroicons/react/24/solid";
 import ThemeToggle from "./ThemeToggle";
 import LangToggle from "./LangToggle";
@@ -9,9 +10,11 @@ import { useAppHref } from "@/lib/useAppHref";
 export default function BrandHeader({
   fullWidth = false,
   badge,
+  leading,
 }: {
   fullWidth?: boolean;
   badge?: string;
+  leading?: ReactNode;
 }) {
   const appHref = useAppHref();
 
@@ -23,6 +26,7 @@ export default function BrandHeader({
         }`}
       >
         <div className="flex items-center gap-2">
+          {leading}
           <Link
             href={appHref("/", true)}
             className="flex items-center gap-2 text-brand"

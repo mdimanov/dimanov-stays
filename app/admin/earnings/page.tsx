@@ -461,7 +461,7 @@ export default function EarningsPage() {
             className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
               unaccountMode
                 ? "border border-line bg-surface text-foreground hover:bg-surface-muted"
-                : "bg-green-600 text-white hover:bg-green-700"
+                : "bg-green-600 text-white hover:bg-green-700 dark:bg-sky-400 dark:text-sky-950 dark:hover:bg-sky-300"
             }`}
           >
             {unaccountMode ? (
@@ -599,7 +599,7 @@ export default function EarningsPage() {
                   onBlur={(e) => handleRowBlur(e, row)}
                   className={
                     row.accounted
-                      ? "bg-green-100 dark:bg-green-900/30"
+                      ? "bg-green-100 dark:bg-sky-400/20"
                       : selectedIds.has(row.id)
                         ? "bg-brand-soft"
                         : ""
