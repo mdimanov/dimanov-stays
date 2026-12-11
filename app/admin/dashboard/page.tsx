@@ -272,6 +272,7 @@ export default function DashboardPage() {
     netAvgStayPrice(earningsOf(sel), year);
 
   const stats = computeStats(earnings, expenses, selection, year);
+  const avgMonthlyProfit = stats.totals.profit / 12;
   const occupancyKeys = selection === "all" ? PROPERTY_KEYS : [selection];
   const compare = PROPERTY_KEYS.filter(
     (key) => selection === "all" || key === selection,
@@ -316,6 +317,12 @@ export default function DashboardPage() {
     compareRow(
       t.kpiProfit,
       compare.map((c) => c.stats.totals.profit),
+      money,
+      true,
+    ),
+    compareRow(
+      t.kpiAvgMonthlyProfit,
+      compare.map((c) => c.stats.totals.profit / 12),
       money,
       true,
     ),
@@ -459,13 +466,17 @@ export default function DashboardPage() {
         </select>
       </div>
 
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         <Kpi label={t.earnings} value={money(stats.totals.earnings)} />
         <Kpi label={t.expenses} value={money(stats.totals.expenses)} />
         <Kpi
           label={t.kpiProfit}
           value={money(stats.totals.profit)}
           hint={t.profitMargin(stats.totals.margin.toFixed(0))}
+        />
+        <Kpi
+          label={t.kpiAvgMonthlyProfit}
+          value={showValue(avgMonthlyProfit, money)}
         />
         <Kpi label={t.kpiOccupancy} value={percent(stats.totals.occupancy)} />
         <Kpi

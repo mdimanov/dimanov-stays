@@ -324,7 +324,12 @@ export default function BookingsPage() {
             </dt>
             <dd className="font-medium">
               {t.bookingAdultsCount(b.adults)}
-              {b.children > 0 && `, ${t.bookingChildrenCount(b.children)}`}
+              {b.children > 0 &&
+                `, ${t.bookingChildrenCount(b.children)}${
+                  b.childrenAges?.length
+                    ? ` (${t.bookingAgesLabel(b.childrenAges)})`
+                    : ""
+                }`}
             </dd>
           </div>
         </dl>

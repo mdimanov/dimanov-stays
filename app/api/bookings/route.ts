@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/firebaseAdmin";
 import { hasGuestsAccess } from "@/lib/guestsAccess";
-import { BOOKING_PROPERTIES, isValidDate } from "@/lib/bookings";
+import { BOOKING_PROPERTIES, MAX_CHILD_AGE, isValidDate } from "@/lib/bookings";
 
 const ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 
@@ -72,6 +72,7 @@ export async function PUT(req: NextRequest) {
     checkOut,
     adults,
     children,
+    childrenAges,
     revenue,
     commission,
   } = body;
@@ -87,6 +88,15 @@ export async function PUT(req: NextRequest) {
     checkOut > checkIn &&
     isCount(adults) &&
     isCount(children) &&
+    Array.isArray(childrenAges) &&
+    childrenAges.length === children &&
+    childrenAges.every(
+      (age) =>
+        typeof age === "number" &&
+        Number.isInteger(age) &&
+        age >= 1 &&
+        age <= MAX_CHILD_AGE,
+    ) &&
     isMoney(revenue) &&
     isMoney(commission);
 
@@ -110,6 +120,7 @@ export async function PUT(req: NextRequest) {
         checkOut,
         adults,
         children,
+        childrenAges,
         revenue,
         commission,
         updatedAt: now,

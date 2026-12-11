@@ -8,6 +8,7 @@ import {
   bookingNights,
   bookingsOverlap,
   isValidDate,
+  MAX_CHILD_AGE,
   type Booking,
 } from "@/lib/bookings";
 import { parseAmount } from "@/lib/earnings";
@@ -52,6 +53,9 @@ export default function BookingFormModal({
   const [checkOut, setCheckOut] = useState(booking?.checkOut ?? "");
   const [adults, setAdults] = useState(String(booking?.adults ?? 2));
   const [children, setChildren] = useState(String(booking?.children ?? 0));
+  const [childrenAges, setChildrenAges] = useState<string[]>(
+    (booking?.childrenAges ?? []).map(String),
+  );
   const [revenue, setRevenue] = useState(money(booking?.revenue ?? 0));
   const [commission, setCommission] = useState(money(booking?.commission ?? 0));
   const [saving, setSaving] = useState(false);
@@ -78,6 +82,17 @@ export default function BookingFormModal({
   };
 
   const nights = bookingNights(checkIn, checkOut);
+  const childCount = Math.min(
+    50,
+    Math.max(0, Math.round(Number(children) || 0)),
+  );
+
+  const setChildAge = (index: number, value: string) =>
+    setChildrenAges((prev) => {
+      const next = Array.from({ length: childCount }, (_, i) => prev[i] ?? "1");
+      next[index] = value;
+      return next;
+    });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -102,7 +117,10 @@ export default function BookingFormModal({
       checkIn,
       checkOut,
       adults: Math.max(0, Math.round(Number(adults) || 0)),
-      children: Math.max(0, Math.round(Number(children) || 0)),
+      children: childCount,
+      childrenAges: Array.from({ length: childCount }, (_, i) =>
+        Math.min(MAX_CHILD_AGE, Math.max(1, Number(childrenAges[i]) || 1)),
+      ),
       revenue: Math.max(0, parseAmount(revenue) ?? 0),
       commission: Math.max(0, parseAmount(commission) ?? 0),
     };
@@ -268,6 +286,33 @@ export default function BookingFormModal({
               className={fieldClass}
             />
           </div>
+
+          {childCount > 0 && (
+            <div className="grid grid-cols-2 gap-4 sm:col-span-2 sm:grid-cols-3">
+              {Array.from({ length: childCount }, (_, i) => (
+                <div key={i}>
+                  <label
+                    htmlFor={`booking-child-age-${i}`}
+                    className={labelClass}
+                  >
+                    {t.bookingChildAge(i + 1)}
+                  </label>
+                  <select
+                    id={`booking-child-age-${i}`}
+                    value={Number(childrenAges[i]) >= 1 ? childrenAges[i] : "1"}
+                    onChange={(e) => setChildAge(i, e.target.value)}
+                    className={`${fieldClass} cursor-pointer`}
+                  >
+                    {Array.from({ length: MAX_CHILD_AGE }, (_, i) => (
+                      <option key={i + 1} value={String(i + 1)}>
+                        {i + 1}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div>
             <label htmlFor="booking-revenue" className={labelClass}>

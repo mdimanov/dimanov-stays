@@ -10,11 +10,14 @@ export type Booking = {
   checkOut: string; // YYYY-MM-DD
   adults: number;
   children: number;
+  childrenAges?: number[]; // one age (0-17) per child
   revenue: number;
   commission: number;
 };
 
 export const BOOKING_PROPERTIES = EARNINGS_PROPERTIES;
+
+export const MAX_CHILD_AGE = 17;
 
 const MS_PER_DAY = 86_400_000;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
