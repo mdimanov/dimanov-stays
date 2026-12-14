@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/firebaseAdmin";
 import { hasGuestsAccess } from "@/lib/guestsAccess";
-import { calculate } from "@/lib/calculation";
+import { calculate, CLEANERS } from "@/lib/calculation";
 import { EXPENSE_PAID_BY } from "@/lib/expenses";
 
 const ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
@@ -76,6 +76,8 @@ export async function PUT(req: NextRequest) {
         isText(e.description, 100) &&
         isText(e.reservation, 100) &&
         isText(e.period, 100) &&
+        typeof e.cleaner === "string" &&
+        (CLEANERS as readonly string[]).includes(e.cleaner) &&
         isAmount(e.amount),
     );
   const validExpenses =
@@ -91,7 +93,11 @@ export async function PUT(req: NextRequest) {
         isAmount(x.amount),
     );
 
-  if (!validEarnings || !validExpenses || earnings.length + expenses.length === 0) {
+  if (
+    !validEarnings ||
+    !validExpenses ||
+    earnings.length + expenses.length === 0
+  ) {
     return NextResponse.json(
       { error: "Invalid calculation data" },
       { status: 400 },
@@ -103,6 +109,7 @@ export async function PUT(req: NextRequest) {
     description: e.description as string,
     reservation: e.reservation as string,
     period: e.period as string,
+    cleaner: e.cleaner as string,
     amount: e.amount as number | null,
   }));
   const expenseLines = expenses.map((x) => ({

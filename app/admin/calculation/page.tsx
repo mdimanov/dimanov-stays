@@ -12,10 +12,14 @@ import ConfirmModal from "@/components/ConfirmModal";
 import DeleteButton from "@/components/DeleteButton";
 import {
   calculate,
+  CLEANERS,
+  DEFAULT_CLEANER,
   formatCents,
+  OTHER_CLEANER,
   type Calculation,
   type EarningLine,
   type ExpenseLine,
+  type Person,
   type SavedCalculation,
 } from "@/lib/calculation";
 import type { Earning } from "@/lib/earnings";
@@ -57,6 +61,8 @@ export default function CalculationPage() {
   const [toDelete, setToDelete] = useState<SavedCalculation | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  // Who cleaned each selected booking (earning id -> name); Gosho unless changed
+  const [cleaners, setCleaners] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const controller = new AbortController();
@@ -95,7 +101,20 @@ export default function CalculationPage() {
   const selectedEarnings = earnings.filter((e) => earningIds.has(e.id));
   const selectedExpenses = expenses.filter((x) => expenseIds.has(x.id));
   const hasSelection = selectedEarnings.length + selectedExpenses.length > 0;
-  const result = calculate(selectedEarnings, selectedExpenses);
+  const cleanerOf = (id: string) => cleaners[id] ?? DEFAULT_CLEANER;
+  const cleanerName = (name: string) =>
+    name === OTHER_CLEANER ? t.calcCleanerOther : name;
+  // Earnings as they appear on the receipt, with who cleaned each booking
+  const earningLines: EarningLine[] = selectedEarnings.map(
+    ({ id, description, reservation, period, amount }) => ({
+      description,
+      reservation,
+      period,
+      amount,
+      cleaner: cleanerOf(id),
+    }),
+  );
+  const result = calculate(earningLines, selectedExpenses);
 
   const toggle = (
     setIds: typeof setEarningIds,
@@ -135,14 +154,6 @@ export default function CalculationPage() {
       return res;
     };
 
-    const earningLines: EarningLine[] = selectedEarnings.map(
-      ({ description, reservation, period, amount }) => ({
-        description,
-        reservation,
-        period,
-        amount,
-      }),
-    );
     const expenseLines: ExpenseLine[] = selectedExpenses.map(
       ({ description, category, paidBy, amount }) => ({
         description,
@@ -162,7 +173,16 @@ export default function CalculationPage() {
 
       await Promise.all([
         ...selectedEarnings.map(
-          ({ id, date, month, description, property, amount, reservation, period }) =>
+          ({
+            id,
+            date,
+            month,
+            description,
+            property,
+            amount,
+            reservation,
+            period,
+          }) =>
             put("/api/earnings", id, {
               date,
               month,
@@ -175,7 +195,16 @@ export default function CalculationPage() {
             }),
         ),
         ...selectedExpenses.map(
-          ({ id, date, month, description, category, property, amount, paidBy }) =>
+          ({
+            id,
+            date,
+            month,
+            description,
+            category,
+            property,
+            amount,
+            paidBy,
+          }) =>
             put("/api/expenses", id, {
               date,
               month,
@@ -351,7 +380,29 @@ export default function CalculationPage() {
                             .join(" · ")}
                         </span>
                       </span>
-                      <span className="font-semibold tabular-nums text-foreground">
+                      {earningIds.has(e.id) && (
+                        <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted">
+                          {t.calcCleaner}:
+                          <select
+                            aria-label={t.calcCleaner}
+                            value={cleanerOf(e.id)}
+                            onChange={(ev) =>
+                              setCleaners((prev) => ({
+                                ...prev,
+                                [e.id]: ev.target.value,
+                              }))
+                            }
+                            className="cursor-pointer rounded-lg border border-line bg-surface px-2 py-1 text-xs text-foreground focus:border-foreground focus:ring-2 focus:ring-brand/30 focus:outline-none"
+                          >
+                            {CLEANERS.map((name) => (
+                              <option key={name} value={name}>
+                                {cleanerName(name)}
+                              </option>
+                            ))}
+                          </select>
+                        </span>
+                      )}
+                      <span className="w-20 shrink-0 text-right font-semibold tabular-nums text-foreground">
                         {money(e.amount)} €
                       </span>
                     </label>
@@ -423,7 +474,7 @@ export default function CalculationPage() {
             <>
               <Receipt
                 result={result}
-                earnings={selectedEarnings}
+                earnings={earningLines}
                 expenses={selectedExpenses}
                 date={formatDate(new Date(), lang)}
               />
@@ -467,7 +518,7 @@ export default function CalculationPage() {
             {[...saved]
               .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
               .map((s) => (
-                <div key={s.id} className="relative w-80 shrink-0">
+                <div key={s.id} className="relative w-96 shrink-0">
                   <div className="absolute top-4 right-4 z-10 rounded-full bg-white">
                     <DeleteButton
                       label={t.deleteButton}
@@ -540,6 +591,11 @@ function Receipt({
   const t = useAdminT();
   const eur = (cents: number) => `${formatCents(cents)} €`;
   const signed = (cents: number) => (cents > 0 ? `+${eur(cents)}` : eur(cents));
+  const cleanerName = (name: string) =>
+    name === OTHER_CLEANER ? t.calcCleanerOther : name;
+  // Only bookings cleaned by Caf or Gosho have a fee; older receipts charged every booking
+  const feeBookings =
+    (result.caf.cleanings ?? result.bookings) + (result.gosho.cleanings ?? 0);
 
   const line = (label: string, value: string, bold = false) => (
     <div className={`flex justify-between gap-3 ${bold ? "font-bold" : ""}`}>
@@ -547,17 +603,15 @@ function Receipt({
       <span className="shrink-0 tabular-nums">{value}</span>
     </div>
   );
-  const divider = <hr className="my-3 border-t border-dashed border-neutral-400" />;
+  const divider = (
+    <hr className="my-3 border-t border-dashed border-neutral-400" />
+  );
 
   // Who sends the money: Caf holds the earnings, so normally Caf pays Gosho
   const from = result.transfer >= 0 ? "Caf" : "Gosho";
   const to = result.transfer >= 0 ? "Gosho" : "Caf";
 
-  const person = (
-    name: string,
-    p: Calculation["caf"],
-    feeLabel: string,
-  ) => (
+  const person = (name: string, p: Person, feeLabel: string) => (
     <div>
       <p className="mb-1 font-bold tracking-widest uppercase">{name}</p>
       <div className="space-y-0.5 text-neutral-600">
@@ -600,11 +654,24 @@ function Receipt({
                   .join(" · ") || "—",
                 eur(Math.round((e.amount ?? 0) * 100)),
               )}
+              {e.cleaner && (
+                <p className="text-neutral-400">
+                  {t.calcCleaner}: {cleanerName(e.cleaner)}
+                </p>
+              )}
             </div>
           ))}
         </div>
         <div className="mt-1 border-t border-neutral-300 pt-1">
           {line(t.calcTotalEarnings, eur(result.earnings), true)}
+          {result.fee > 0 && (
+            <>
+              <div className="text-neutral-600">
+                {line(t.calcFee(feeBookings), `-${eur(result.fee)}`)}
+              </div>
+              {line(t.calcToSplit, eur(result.pool ?? result.earnings), true)}
+            </>
+          )}
         </div>
 
         {divider}
@@ -666,8 +733,16 @@ function Receipt({
         {divider}
 
         <div className="space-y-4">
-          {person("Caf", result.caf, t.calcFee(result.bookings))}
-          {person("Gosho", result.gosho, t.calcFee(result.bookings))}
+          {person(
+            "Caf",
+            result.caf,
+            t.calcFee(result.caf.cleanings ?? result.bookings),
+          )}
+          {person(
+            "Gosho",
+            result.gosho,
+            t.calcFee(result.gosho.cleanings ?? result.bookings),
+          )}
         </div>
 
         {divider}

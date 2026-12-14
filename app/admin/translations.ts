@@ -189,7 +189,8 @@ const bg = {
   calcNoExpenses: "Няма неосчетоводени разходи",
   calcHint: "Изберете приходи и разходи, за да видите изчислението.",
   calcReceipt: "Изчисление на приходите",
-  calcBookingsCount: (n: number) => (n === 1 ? "1 резервация" : `${n} резервации`),
+  calcBookingsCount: (n: number) =>
+    n === 1 ? "1 резервация" : `${n} резервации`,
   calcTotalEarnings: "Общо приходи",
   calcTotalExpenses: "Общо разходи",
   calcExpensesPaid: (name: string) => `Платено от ${name}`,
@@ -199,6 +200,9 @@ const bg = {
   calcSettlement: "Изравняване на разходи",
   calcShare: "Дял от приходите (50%)",
   calcFee: (n: number) => `Такса почистване (${n} × 30 €)`,
+  calcCleaner: "Почиства",
+  calcCleanerOther: "Друг (разход)",
+  calcToSplit: "За разделяне (след такса почистване)",
   calcPaidBy: (name: string) => `платено от ${name}`,
   calcSends: (from: string, to: string) => `${from} превежда на ${to}`,
   calcSettled: "Няма нужда от превод",
@@ -206,8 +210,7 @@ const bg = {
   calcSaved: "Осчетоводени изчисления",
   calcDeleteTitle: "Изтриване на изчисление",
   calcDeleteConfirm: "Сигурни ли сте, че искате да изтриете изчислението от",
-  calcDeleteNote:
-    "Осчетоводените приходи и разходи не се връщат автоматично.",
+  calcDeleteNote: "Осчетоводените приходи и разходи не се връщат автоматично.",
 };
 
 const en: typeof bg = {
@@ -407,6 +410,9 @@ const en: typeof bg = {
   calcSettlement: "Expense settlement",
   calcShare: "Earnings share (50%)",
   calcFee: (n: number) => `Cleaning fee (${n} × €30)`,
+  calcCleaner: "Cleaning by",
+  calcCleanerOther: "Other (expense)",
+  calcToSplit: "To split (after cleaning fee)",
   calcPaidBy: (name: string) => `paid by ${name}`,
   calcSends: (from: string, to: string) => `${from} sends to ${to}`,
   calcSettled: "Nothing to transfer",

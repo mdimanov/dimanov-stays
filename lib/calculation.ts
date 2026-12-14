@@ -1,8 +1,13 @@
 import type { Earning } from "@/lib/earnings";
 import type { Expense } from "@/lib/expenses";
 
-// Paid by "Caf" (who receives every earning) to "Gosho" for each booking in a calculation
+// Part of each booking's earning that goes to whoever cleans it
 export const CLEANING_FEE = 30;
+// Gosho is the one cleaning by default; each booking can be switched to Caf
+export const DEFAULT_CLEANER = "Gosho";
+// Cleaned by someone else: nobody takes the fee, the cleaning is entered as an expense
+export const OTHER_CLEANER = "Other";
+export const CLEANERS = ["Caf", "Gosho", OTHER_CLEANER] as const;
 
 const toCents = (amount: number | null) => Math.round((amount ?? 0) * 100);
 
@@ -10,7 +15,9 @@ const toCents = (amount: number | null) => Math.round((amount ?? 0) * 100);
 export type EarningLine = Pick<
   Earning,
   "description" | "reservation" | "period" | "amount"
->;
+> & {
+  cleaner?: string; // who cleaned this booking; older receipts have none
+};
 export type ExpenseLine = Pick<
   Expense,
   "description" | "category" | "paidBy" | "amount"
@@ -24,18 +31,28 @@ export type SavedCalculation = {
   result: Calculation;
 };
 
+export type Person = {
+  share: number;
+  settlement: number;
+  fee: number;
+  cleanings?: number; // older receipts have none
+  total: number;
+};
+
 export type Calculation = {
   bookings: number;
   earnings: number;
   expenses: number;
   expensesCaf: number;
   expensesGosho: number;
-  fee: number; // CLEANING_FEE for every booking
+  fee: number; // CLEANING_FEE for every booking cleaned by Caf or Gosho, taken out of the earnings
+  pool: number; // earnings minus the cleaning fees, split equally
   // Half of the difference between what the two paid; positive = Caf returns it to Gosho,
   // negative = Gosho returns it to Caf
   settlement: number;
-  caf: { share: number; settlement: number; fee: number; total: number };
-  gosho: { share: number; settlement: number; fee: number; total: number };
+  // fee: the cleaning fees this person receives, for the `cleanings` bookings they cleaned
+  caf: Person;
+  gosho: Person;
   // Caf holds all the earnings, so Gosho's total is what Caf sends to him.
   // Negative means Gosho has to send that amount to Caf.
   transfer: number;
@@ -44,13 +61,17 @@ export type Calculation = {
 /**
  * All amounts are returned in cents, so the split never drifts by fractions of a cent.
  *
- * 1. Every earning lands in Caf's account and is split equally.
- * 2. Expenses are split equally too: the one who paid less returns half of the
+ * 1. The cleaning fee of every booking is already inside the earnings: it is taken out
+ *    first and goes to whoever cleaned that booking (Caf and Gosho can split the
+ *    bookings of one calculation).
+ * 2. What is left of the earnings is split equally between Caf and Gosho.
+ * 3. Expenses are split equally too: the one who paid less returns half of the
  *    difference, e.g. Caf paid 20 and Gosho paid 60 -> Caf returns 1/2 (60 - 20) = 20.
- * 3. On top of that, Caf sends Gosho CLEANING_FEE for each booking (earning).
+ *
+ * Every earning lands in Caf's account, so Gosho's total is what Caf sends him.
  */
 export function calculate(
-  earnings: Pick<EarningLine, "amount">[],
+  earnings: Pick<EarningLine, "amount" | "cleaner">[],
   expenses: Pick<ExpenseLine, "amount" | "paidBy">[],
 ): Calculation {
   const earned = earnings.reduce((sum, e) => sum + toCents(e.amount), 0);
@@ -61,26 +82,36 @@ export function calculate(
 
   const expensesCaf = spentBy("Caf");
   const expensesGosho = spentBy("Gosho");
-  const fee = earnings.length * CLEANING_FEE * 100;
+  const cleanedBy = (name: string) =>
+    earnings.filter((e) => (e.cleaner ?? DEFAULT_CLEANER) === name).length;
+  const cafCleanings = cleanedBy("Caf");
+  const goshoCleanings = cleanedBy("Gosho");
+
+  const cafFee = cafCleanings * CLEANING_FEE * 100;
+  const goshoFee = goshoCleanings * CLEANING_FEE * 100;
+  const fee = cafFee + goshoFee;
+  const pool = earned - fee;
 
   // An odd cent stays with Caf, who holds the money
-  const goshoShare = Math.floor(earned / 2);
-  const cafShare = earned - goshoShare;
+  const goshoShare = Math.floor(pool / 2);
+  const cafShare = pool - goshoShare;
 
   // Rounded toward zero, so an odd cent stays with whoever has to pay
   const settlement = Math.trunc((expensesGosho - expensesCaf) / 2);
 
-  const caf = {
+  const caf: Person = {
     share: cafShare,
     settlement: -settlement,
-    fee: -fee,
-    total: cafShare - settlement - fee,
+    fee: cafFee,
+    cleanings: cafCleanings,
+    total: cafShare - settlement + cafFee,
   };
-  const gosho = {
+  const gosho: Person = {
     share: goshoShare,
     settlement,
-    fee,
-    total: goshoShare + settlement + fee,
+    fee: goshoFee,
+    cleanings: goshoCleanings,
+    total: goshoShare + settlement + goshoFee,
   };
 
   return {
@@ -90,6 +121,7 @@ export function calculate(
     expensesCaf,
     expensesGosho,
     fee,
+    pool,
     settlement,
     caf,
     gosho,
