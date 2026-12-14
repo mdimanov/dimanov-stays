@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import {
   Bars3Icon,
   BanknotesIcon,
+  CalculatorIcon,
   CalendarDaysIcon,
   ChartBarIcon,
   CreditCardIcon,
@@ -65,6 +66,7 @@ const menu = [
   { href: "/admin/earnings", key: "earnings", Icon: BanknotesIcon },
   { href: "/admin/expenses", key: "expenses", Icon: CreditCardIcon },
   { href: "/admin/bookings", key: "bookings", Icon: CalendarDaysIcon },
+  { href: "/admin/calculation", key: "calculation", Icon: CalculatorIcon },
   { href: "/admin/guests", key: "guests", Icon: UsersIcon },
 ] as const;
 

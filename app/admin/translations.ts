@@ -10,6 +10,7 @@ const bg = {
   earnings: "Приходи",
   bookings: "Резервации",
   dashboard: "Табло",
+  calculation: "Изчисление",
 
   // Access code
   accessTitle: "Въведете код за достъп",
@@ -180,6 +181,33 @@ const bg = {
     n === 1 ? "1 възрастен" : `${n} възрастни`,
   bookingChildrenCount: (n: number) => (n === 1 ? "1 дете" : `${n} деца`),
   weekdays: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"],
+
+  // Calculation page
+  calcEarnings: "Неосчетоводени приходи",
+  calcExpenses: "Неосчетоводени разходи",
+  calcNoEarnings: "Няма неосчетоводени приходи",
+  calcNoExpenses: "Няма неосчетоводени разходи",
+  calcHint: "Изберете приходи и разходи, за да видите изчислението.",
+  calcReceipt: "Изчисление на приходите",
+  calcBookingsCount: (n: number) => (n === 1 ? "1 резервация" : `${n} резервации`),
+  calcTotalEarnings: "Общо приходи",
+  calcTotalExpenses: "Общо разходи",
+  calcExpensesPaid: (name: string) => `Платено от ${name}`,
+  calcExpenseSplit: "Разпределение на разходите",
+  calcExpensesEven: "Разходите са изравнени",
+  calcReturns: (from: string, to: string) => `${from} връща на ${to}`,
+  calcSettlement: "Изравняване на разходи",
+  calcShare: "Дял от приходите (50%)",
+  calcFee: (n: number) => `Такса почистване (${n} × 30 €)`,
+  calcPaidBy: (name: string) => `платено от ${name}`,
+  calcSends: (from: string, to: string) => `${from} превежда на ${to}`,
+  calcSettled: "Няма нужда от превод",
+  calcMarkAccounted: "Осчетоводи",
+  calcSaved: "Осчетоводени изчисления",
+  calcDeleteTitle: "Изтриване на изчисление",
+  calcDeleteConfirm: "Сигурни ли сте, че искате да изтриете изчислението от",
+  calcDeleteNote:
+    "Осчетоводените приходи и разходи не се връщат автоматично.",
 };
 
 const en: typeof bg = {
@@ -192,6 +220,7 @@ const en: typeof bg = {
   earnings: "Earnings",
   bookings: "Bookings",
   dashboard: "Dashboard",
+  calculation: "Calculation",
 
   // Access code
   accessTitle: "Enter access code",
@@ -360,11 +389,43 @@ const en: typeof bg = {
   bookingAdultsCount: (n: number) => (n === 1 ? "1 adult" : `${n} adults`),
   bookingChildrenCount: (n: number) => (n === 1 ? "1 child" : `${n} children`),
   weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+
+  // Calculation page
+  calcEarnings: "Unaccounted earnings",
+  calcExpenses: "Unaccounted expenses",
+  calcNoEarnings: "No unaccounted earnings",
+  calcNoExpenses: "No unaccounted expenses",
+  calcHint: "Select earnings and expenses to see the calculation.",
+  calcReceipt: "Earnings calculations",
+  calcBookingsCount: (n: number) => (n === 1 ? "1 booking" : `${n} bookings`),
+  calcTotalEarnings: "Total earnings",
+  calcTotalExpenses: "Total expenses",
+  calcExpensesPaid: (name: string) => `Paid by ${name}`,
+  calcExpenseSplit: "Expenses split",
+  calcExpensesEven: "Expenses are even",
+  calcReturns: (from: string, to: string) => `${from} returns to ${to}`,
+  calcSettlement: "Expense settlement",
+  calcShare: "Earnings share (50%)",
+  calcFee: (n: number) => `Cleaning fee (${n} × €30)`,
+  calcPaidBy: (name: string) => `paid by ${name}`,
+  calcSends: (from: string, to: string) => `${from} sends to ${to}`,
+  calcSettled: "Nothing to transfer",
+  calcMarkAccounted: "Mark as accounted",
+  calcSaved: "Accounted calculations",
+  calcDeleteTitle: "Delete calculation",
+  calcDeleteConfirm: "Are you sure you want to delete the calculation from",
+  calcDeleteNote:
+    "The accounted earnings and expenses are not restored automatically.",
 };
 
 const translations = { bg, en };
 
-export type AdminPage = "expenses" | "earnings" | "bookings" | "dashboard";
+export type AdminPage =
+  | "expenses"
+  | "earnings"
+  | "bookings"
+  | "dashboard"
+  | "calculation";
 
 export function useAdminT() {
   const { lang } = useLang();
