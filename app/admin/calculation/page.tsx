@@ -603,8 +603,14 @@ function Receipt({
       <span className="shrink-0 tabular-nums">{value}</span>
     </div>
   );
+  // The key figures of the bill share this one highlighted style
+  const keyLine = (label: string, value: string) => (
+    <div className="mt-2 border-t border-neutral-300 pt-2">
+      {line(label, value, true)}
+    </div>
+  );
   const divider = (
-    <hr className="my-3 border-t border-dashed border-neutral-400" />
+    <hr className="my-5 border-t border-dashed border-neutral-400" />
   );
 
   // Who sends the money: Caf holds the earnings, so normally Caf pays Gosho
@@ -613,13 +619,13 @@ function Receipt({
 
   const person = (name: string, p: Person, feeLabel: string) => (
     <div>
-      <p className="mb-1 font-bold tracking-widest uppercase">{name}</p>
-      <div className="space-y-0.5 text-neutral-600">
+      <p className="mb-2 font-bold tracking-widest uppercase">{name}</p>
+      <div className="space-y-1.5 text-neutral-600">
         {line(t.calcShare, eur(p.share))}
         {p.settlement !== 0 && line(t.calcSettlement, signed(p.settlement))}
         {p.fee !== 0 && line(feeLabel, signed(p.fee))}
       </div>
-      <div className="mt-1 border-t border-neutral-300 pt-1">
+      <div className="mt-2 border-t border-neutral-300 pt-2">
         {line(t.total, eur(p.total), true)}
       </div>
     </div>
@@ -636,16 +642,16 @@ function Receipt({
           <p className="text-xl font-extrabold tracking-widest uppercase">
             Dimanov Apartments
           </p>
-          <p className="mt-0.5 tracking-widest uppercase">{t.calcReceipt}</p>
+          <p className="mt-1 tracking-widest uppercase">{t.calcReceipt}</p>
           <p className="text-neutral-500">{date}</p>
         </div>
 
         {divider}
 
-        <p className="mb-1 font-bold tracking-widest uppercase">
-          {t.calcEarnings} · {t.calcBookingsCount(result.bookings)}
+        <p className="mb-2 font-bold tracking-widest uppercase">
+          {t.calcReceiptEarnings} · {t.calcBookingsCount(result.bookings)}
         </p>
-        <div className="space-y-0.5 text-neutral-600">
+        <div className="space-y-2 text-neutral-600">
           {earnings.map((e, i) => (
             <div key={i}>
               {line(
@@ -662,24 +668,25 @@ function Receipt({
             </div>
           ))}
         </div>
-        <div className="mt-1 border-t border-neutral-300 pt-1">
-          {line(t.calcTotalEarnings, eur(result.earnings), true)}
+        <div className="mt-2 space-y-1.5 border-t border-neutral-300 pt-2">
+          {line(t.total, eur(result.earnings), true)}
           {result.fee > 0 && (
-            <>
-              <div className="text-neutral-600">
-                {line(t.calcFee(feeBookings), `-${eur(result.fee)}`)}
-              </div>
-              {line(t.calcToSplit, eur(result.pool ?? result.earnings), true)}
-            </>
+            <div className="text-neutral-600">
+              {line(t.calcFee(feeBookings), `-${eur(result.fee)}`)}
+            </div>
           )}
         </div>
 
         {divider}
 
-        <p className="mb-1 font-bold tracking-widest uppercase">
-          {t.calcExpenses}
+        {line(t.calcToSplit, eur(result.pool ?? result.earnings), true)}
+
+        {divider}
+
+        <p className="mb-2 font-bold tracking-widest uppercase">
+          {t.calcReceiptExpenses}
         </p>
-        <div className="space-y-0.5 text-neutral-600">
+        <div className="space-y-2 text-neutral-600">
           {expenses.length === 0 && <p>—</p>}
           {expenses.map((x, i) => (
             <div key={i}>
@@ -697,42 +704,39 @@ function Receipt({
             </div>
           ))}
         </div>
-        <div className="mt-1 border-t border-neutral-300 pt-1">
-          {line(t.calcTotalExpenses, `-${eur(result.expenses)}`, true)}
-        </div>
+        {keyLine(t.total, `-${eur(result.expenses)}`)}
 
         {divider}
 
-        <p className="mb-1 font-bold tracking-widest uppercase">
+        <p className="mb-2 font-bold tracking-widest uppercase">
           {t.calcExpenseSplit}
         </p>
-        <div className="space-y-0.5 text-neutral-600">
+        <div className="space-y-1.5 text-neutral-600">
           {line(t.calcExpensesPaid("Caf"), eur(result.expensesCaf))}
           {line(t.calcExpensesPaid("Gosho"), eur(result.expensesGosho))}
         </div>
-        <div className="mt-1 border-t border-neutral-300 pt-1">
-          {result.settlement === 0 ? (
-            <p className="font-bold">{t.calcExpensesEven}</p>
-          ) : (
-            <>
-              {line(
-                result.settlement > 0
-                  ? t.calcReturns("Caf", "Gosho")
-                  : t.calcReturns("Gosho", "Caf"),
-                eur(Math.abs(result.settlement)),
-                true,
-              )}
+        {result.settlement === 0 ? (
+          <p className="mt-3 font-bold">{t.calcExpensesEven}</p>
+        ) : (
+          <>
+            {keyLine(
+              result.settlement > 0
+                ? t.calcReturns("Caf", "Gosho")
+                : t.calcReturns("Gosho", "Caf"),
+              eur(Math.abs(result.settlement)),
+            )}
+            <div className="mt-2">
               <p className="text-neutral-500">
                 ½ ({eur(Math.max(result.expensesCaf, result.expensesGosho))} −{" "}
                 {eur(Math.min(result.expensesCaf, result.expensesGosho))})
               </p>
-            </>
-          )}
-        </div>
+            </div>
+          </>
+        )}
 
         {divider}
 
-        <div className="space-y-4">
+        <div className="space-y-6">
           {person(
             "Caf",
             result.caf,
@@ -747,7 +751,7 @@ function Receipt({
 
         {divider}
 
-        <div className="rounded-lg border-2 border-dashed border-neutral-900 p-3 text-center">
+        <div className="rounded-lg bg-neutral-900 px-3 py-4 text-center text-white">
           {result.transfer === 0 ? (
             <p className="font-bold">{t.calcSettled}</p>
           ) : (

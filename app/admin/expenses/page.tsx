@@ -7,6 +7,7 @@ import {
   CheckCircleIcon,
   FunnelIcon,
   PlusIcon,
+  TrashIcon,
   XCircleIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
@@ -118,6 +119,7 @@ export default function ExpensesPage() {
   const [rowToDelete, setRowToDelete] = useState<Row | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [rowsToDelete, setRowsToDelete] = useState<Row[] | null>(null);
   const [filterPaidBy, setFilterPaidBy] = useState("all");
   const [filterProperty, setFilterProperty] = useState("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -263,6 +265,46 @@ export default function ExpensesPage() {
     } finally {
       setDeleting(false);
     }
+  };
+
+  const closeBulkDeleteModal = useCallback(() => {
+    if (deleting) return;
+    setRowsToDelete(null);
+    setDeleteError(null);
+  }, [deleting]);
+
+  const confirmBulkDelete = async () => {
+    if (!rowsToDelete) return;
+
+    setDeleting(true);
+    setDeleteError(null);
+    const results = await Promise.allSettled(
+      rowsToDelete.map(async (row) => {
+        // Let any in-flight save finish first so it can't recreate the row
+        await saveQueue.current.get(row.id);
+
+        const res = await fetch(
+          `/api/expenses?id=${encodeURIComponent(row.id)}`,
+          { method: "DELETE", headers: { "x-access-code": accessCode } },
+        );
+        if (!res.ok) throw new Error("Delete failed");
+
+        removeRowLocally(row.id);
+      }),
+    );
+
+    // Rows that could not be deleted stay in the modal so the delete can be retried
+    const failed = rowsToDelete.filter(
+      (_, i) => results[i].status === "rejected",
+    );
+    if (failed.length > 0) {
+      console.error(`Failed to delete ${failed.length} expenses`);
+      setRowsToDelete(failed);
+      setDeleteError(t.deleteFailed);
+    } else {
+      setRowsToDelete(null);
+    }
+    setDeleting(false);
   };
 
   const visibleRows = rows.filter(
@@ -487,13 +529,24 @@ export default function ExpensesPage() {
           </button>
         )}
 
+        {hasSelection && (
+          <button
+            type="button"
+            onClick={() => setRowsToDelete(selectedRows)}
+            className="ml-auto inline-flex cursor-pointer items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
+          >
+            <TrashIcon className="h-5 w-5" aria-hidden />
+            {t.deleteSelected(selectedRows.length)}
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => setFiltersOpen((open) => !open)}
           aria-expanded={filtersOpen}
           aria-label={t.filterBy}
           title={t.filterBy}
-          className={`relative ml-auto inline-flex cursor-pointer items-center rounded-xl border border-line p-2.5 text-foreground transition hover:bg-surface-muted sm:hidden ${
+          className={`relative ${hasSelection ? "" : "ml-auto"} inline-flex cursor-pointer items-center rounded-xl border border-line p-2.5 text-foreground transition hover:bg-surface-muted sm:hidden ${
             filtersOpen ? "bg-brand-soft" : "bg-surface"
           }`}
         >
@@ -506,7 +559,7 @@ export default function ExpensesPage() {
         </button>
 
         <div
-          className={`${filtersOpen ? "grid" : "hidden"} w-full grid-cols-2 gap-3 sm:ml-auto sm:flex sm:w-auto sm:flex-wrap sm:items-center`}
+          className={`${filtersOpen ? "grid" : "hidden"} w-full grid-cols-2 gap-3 ${hasSelection ? "" : "sm:ml-auto"} sm:flex sm:w-auto sm:flex-wrap sm:items-center`}
         >
           <span className="hidden font-semibold text-foreground sm:inline">
             {t.filterBy}
@@ -682,6 +735,23 @@ export default function ExpensesPage() {
         error={deleteError}
         onConfirm={confirmDelete}
         onCancel={closeDeleteModal}
+      />
+
+      <ConfirmModal
+        open={rowsToDelete !== null}
+        title={t.deleteSelectedTitle}
+        message={
+          <>
+            {t.deleteSelectedConfirm(rowsToDelete?.length ?? 0)}
+            <p className="block">{t.deleteWarning}</p>
+          </>
+        }
+        confirmLabel={deleting ? t.deleting : t.deleteButton}
+        cancelLabel={t.cancel}
+        loading={deleting}
+        error={deleteError}
+        onConfirm={confirmBulkDelete}
+        onCancel={closeBulkDeleteModal}
       />
     </div>
   );
