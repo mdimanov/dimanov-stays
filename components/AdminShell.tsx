@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  ArrowsRightLeftIcon,
   Bars3Icon,
   BanknotesIcon,
   CalculatorIcon,
@@ -214,6 +215,15 @@ export default function AdminShell({
                 );
               })}
             </ul>
+            <div className="mt-2 border-t border-line pt-2">
+              <Link
+                href={appHref("/")}
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-surface hover:text-foreground"
+              >
+                <ArrowsRightLeftIcon className="h-6 w-6 shrink-0" aria-hidden />
+                <span>{t.switchToGuest}</span>
+              </Link>
+            </div>
           </nav>
         </aside>
 
