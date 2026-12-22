@@ -82,6 +82,16 @@ const bg = {
   addRow: "Добави ред",
   noEarnings: "Няма добавени приходи",
   saveFailed: "Неуспешно запазване. Опитайте отново.",
+
+  // Check-in info page
+  checkin: "Настаняване",
+  checkinTitle: "Информация за настаняване",
+  checkinHint:
+    "Показва се на страницата „Благодарим Ви“ и се изпраща по имейл на госта след попълване на формата. Съдържанието е отделно за всеки апартамент и език.",
+  checkinText: "Текст",
+  checkinSavedTitle: "Запазено",
+  checkinSavedMessage: "Информацията за настаняване беше запазена успешно.",
+  checkinOk: "Добре",
   deleteRowTitle: "Изтриване на ред",
   deleteRowConfirm: "Сигурни ли сте, че искате да изтриете този ред?",
   deleteRowAria: "Изтрий реда",
@@ -302,6 +312,16 @@ const en: typeof bg = {
   addRow: "Add row",
   noEarnings: "No earnings yet",
   saveFailed: "Failed to save. Please try again.",
+
+  // Check-in info page
+  checkin: "Check-in",
+  checkinTitle: "Check-in information",
+  checkinHint:
+    "Shown on the thank-you page and emailed to the guest after the form is submitted. The content is separate for each apartment and language.",
+  checkinText: "Text",
+  checkinSavedTitle: "Saved",
+  checkinSavedMessage: "The check-in information was saved successfully.",
+  checkinOk: "OK",
   deleteRowTitle: "Delete row",
   deleteRowConfirm: "Are you sure you want to delete this row?",
   deleteRowAria: "Delete row",

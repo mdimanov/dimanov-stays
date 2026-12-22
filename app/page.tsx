@@ -20,6 +20,7 @@ export default function Home() {
   );
 
   const [currentGuestIndex, setCurrentGuestIndex] = useState(1);
+  const [email, setEmail] = useState("");
 
   const handleNext = () => {
     if (currentGuestIndex < selectedGuests) {
@@ -51,6 +52,8 @@ export default function Home() {
             currentGuestIndex={currentGuestIndex}
             totalGuests={selectedGuests}
             onNext={handleNext} // This will increment the guest index
+            email={email}
+            setEmail={setEmail}
           />
         </div>
       </main>

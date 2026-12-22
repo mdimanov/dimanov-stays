@@ -11,6 +11,7 @@ import {
   CalendarDaysIcon,
   ChartBarIcon,
   CreditCardIcon,
+  KeyIcon,
   UsersIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
@@ -68,6 +69,7 @@ const menu = [
   { href: "/admin/expenses", key: "expenses", Icon: CreditCardIcon },
   { href: "/admin/bookings", key: "bookings", Icon: CalendarDaysIcon },
   { href: "/admin/calculation", key: "calculation", Icon: CalculatorIcon },
+  { href: "/admin/checkin", key: "checkin", Icon: KeyIcon },
   { href: "/admin/guests", key: "guests", Icon: UsersIcon },
 ] as const;
 

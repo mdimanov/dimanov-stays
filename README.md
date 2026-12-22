@@ -49,12 +49,22 @@ A modern **Next.js 16 app** to collect guest information for the Dimanov apartme
 
    # Code used to access the admin area
    ADMIN_ACCESS_CODE=your-secret-code
+
+   # SMTP account used to email the check-in information to guests
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_USER=you@example.com
+   SMTP_PASS=your-app-password
+   SMTP_FROM=Dimanov Apartments <you@example.com>
    ```
 
    | Variable                            | Description                                              |
    | ----------------------------------- | -------------------------------------------------------- |
    | `FIREBASE_SERVICE_ACCOUNT_KEY_JSON` | Firebase Admin service account credentials (JSON string) |
    | `ADMIN_ACCESS_CODE`                 | Access code for the admin pages and protected API routes |
+   | `SMTP_HOST` / `SMTP_PORT` | SMTP server used to send emails (port defaults to 587) |
+   | `SMTP_USER` / `SMTP_PASS` | SMTP credentials |
+   | `SMTP_FROM` | Optional sender address (defaults to `SMTP_USER`) |
 
    Never commit `.env.local` or the service account key.
 

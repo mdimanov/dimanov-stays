@@ -6,6 +6,7 @@ export type Guest = {
   birthDate: string;
   sex: string;
   citizenship: string;
+  email?: string; // contact email given by the first guest of a booking
   apartment: string;
   createdAt: string;
   registered?: boolean; // entered in the national tourism register

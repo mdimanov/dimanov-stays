@@ -1,6 +1,7 @@
 "use client";
 
 import { Lang, Apartment } from "@/app/types";
+import { EMAIL_MAX, EMAIL_PATTERN } from "@/lib/checkin";
 import { FormEvent, useState } from "react";
 import { ArrowRightIcon, CheckIcon } from "@heroicons/react/24/solid";
 import { useRouter } from "next/navigation";
@@ -15,6 +16,8 @@ type GuestFormProps = {
   currentGuestIndex: number;
   totalGuests: number;
   onNext: () => void;
+  email: string; // contact email, asked with the first guest
+  setEmail: (value: string) => void;
 };
 
 export default function GuestForm({
@@ -24,6 +27,8 @@ export default function GuestForm({
   currentGuestIndex,
   totalGuests,
   onNext,
+  email,
+  setEmail,
 }: GuestFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -32,15 +37,22 @@ export default function GuestForm({
   const isValid = valid.lang === lang && valid.ok;
 
   const checkValid = (form: HTMLFormElement) => {
-    const fields =
-      lang === "bg"
+    const isFirstGuest = currentGuestIndex === 1;
+    const fields = [
+      ...(lang === "bg"
         ? ["fullName", "idNumber", "egn", "birthDate", "sex"]
-        : ["fullName", "idNumber", "citizenship", "birthDate", "sex"];
+        : ["fullName", "idNumber", "citizenship", "birthDate", "sex"]),
+      ...(isFirstGuest ? ["email"] : []),
+    ];
     const data = new FormData(form);
-    return fields.every((name) => {
+    const filled = fields.every((name) => {
       const value = data.get(name);
       return typeof value === "string" && value.trim() !== "";
     });
+    return (
+      filled &&
+      (!isFirstGuest || EMAIL_PATTERN.test(String(data.get("email")).trim()))
+    );
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -52,6 +64,9 @@ export default function GuestForm({
 
     const formData = new FormData(form);
     const field = (name: string) => String(formData.get(name) ?? "").trim();
+    // The contact email is asked once, with the first guest
+    const isFirstGuest = currentGuestIndex === 1;
+    const contactEmail = isFirstGuest ? field("email") : email;
     const guest = {
       fullName: field("fullName"),
       egn: field("egn"),
@@ -60,6 +75,7 @@ export default function GuestForm({
       citizenship: lang === "bg" ? "Българин" : field("citizenship"),
       sex: field("sex"),
       apartment,
+      ...(isFirstGuest ? { email: contactEmail } : {}),
     };
 
     const res = await fetch("/api/guests", {
@@ -69,6 +85,8 @@ export default function GuestForm({
     });
 
     if (res.ok) {
+      if (isFirstGuest) setEmail(contactEmail);
+
       if (currentGuestIndex < totalGuests) {
         onNext(); // go to next guest
 
@@ -77,8 +95,28 @@ export default function GuestForm({
         setValid({ lang, ok: false });
         setLoading(false);
       } else {
+        // Last guest: email the check-in information, then show it on the thank-you page
+        let emailSent = false;
+        try {
+          const emailRes = await fetch("/api/checkin", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: contactEmail, apartment, lang }),
+          });
+          const result = await emailRes.json().catch(() => null);
+          emailSent = emailRes.ok && result?.sent === true;
+        } catch (err) {
+          console.error(err);
+        }
+
         setCurrentGuestIndex(1); // reset current guest index after submitting the form
-        router.push("/thank-you"); // last guest
+        setEmail("");
+        const params = new URLSearchParams({
+          lang,
+          apartment,
+          emailSent: emailSent ? "1" : "0",
+        });
+        router.push(`/thank-you?${params.toString()}`);
       }
     } else {
       alert(
@@ -188,6 +226,28 @@ export default function GuestForm({
           </div>
         </div>
       </div>
+
+      {/* Contact email, asked once with the first guest */}
+      {currentGuestIndex === 1 && (
+        <div>
+          <input
+            type="email"
+            name="email"
+            inputMode="email"
+            autoComplete="email"
+            maxLength={EMAIL_MAX}
+            placeholder={lang === "bg" ? "Имейл" : "Email"}
+            aria-label={lang === "bg" ? "Имейл" : "Email"}
+            required
+            className={inputClass}
+          />
+          <p className="mt-1.5 text-xs text-muted">
+            {lang === "bg"
+              ? "Моля, въведете реален имейл адрес – информацията за настаняване в апартамента ще бъде изпратена на него."
+              : "Please enter a real email address – the check-in information for the apartment will be sent to it."}
+          </p>
+        </div>
+      )}
 
       {!isValid && (
         <p className="text-center text-xs text-muted">

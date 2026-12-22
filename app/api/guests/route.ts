@@ -3,6 +3,7 @@ import { db } from "@/lib/firebaseAdmin";
 import { hasGuestsAccess } from "@/lib/guestsAccess";
 import { BULGARIAN, GUEST_APARTMENTS, GUEST_SEXES } from "@/lib/guests";
 import { isValidDate } from "@/lib/bookings";
+import { isEmail } from "@/lib/checkin";
 
 const ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 
@@ -153,6 +154,11 @@ export async function POST(req: NextRequest) {
           { status: 400 },
         );
       }
+    }
+
+    // Only the first guest of a booking carries the contact email
+    if (data.email !== undefined && !isEmail(data.email)) {
+      return NextResponse.json({ error: "email is invalid" }, { status: 400 });
     }
 
     // Use Admin SDK to write to Firestore
