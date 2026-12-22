@@ -725,7 +725,7 @@ function Receipt({
                 : t.calcReturns("Gosho", "Caf"),
               eur(Math.abs(result.settlement)),
             )}
-            <div className="mt-2">
+            <div>
               <p className="text-neutral-500">
                 ½ ({eur(Math.max(result.expensesCaf, result.expensesGosho))} −{" "}
                 {eur(Math.min(result.expensesCaf, result.expensesGosho))})

@@ -404,8 +404,8 @@ const en: typeof bg = {
   weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
 
   // Calculation page
-  calcEarnings: "Unaccounted earnings",
-  calcExpenses: "Unaccounted expenses",
+  calcEarnings: "Unaccounted Earnings",
+  calcExpenses: "Unaccounted Expenses",
   calcNoEarnings: "No unaccounted earnings",
   calcNoExpenses: "No unaccounted expenses",
   calcHint: "Select earnings and expenses to see the calculation.",
