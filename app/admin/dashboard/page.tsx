@@ -234,6 +234,8 @@ export default function DashboardPage() {
       maximumFractionDigits: digits,
     }).format(value);
   const percent = (value: number) => `${Math.round(value)}%`;
+  // Short euro labels for the vertical axis
+  const moneyTick = (n: number) => `€${n >= 1000 ? `${n / 1000}k` : n}`;
 
   const monthLabels = t.months.map((m) => m.slice(0, 3));
 
@@ -497,6 +499,7 @@ export default function DashboardPage() {
             ariaLabel={t.chartMonthly}
             labels={monthLabels}
             format={money}
+            formatTick={moneyTick}
             series={[
               { label: t.earnings, values: stats.earnings, color: "green" },
               { label: t.expenses, values: stats.expenses, color: "red" },
@@ -545,6 +548,7 @@ export default function DashboardPage() {
             ariaLabel={t.chartCompareMonthly}
             labels={monthLabels}
             format={money}
+            formatTick={moneyTick}
             series={compare.map((c) => ({
               label: propertyLabel[c.key],
               values: c.stats.earnings,
@@ -554,23 +558,45 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Card title={t.chartStayLength}>
-          <BarList format={(n) => String(n)} items={stayLengthItems} />
-        </Card>
-
-        <Card title={t.chartChannels}>
-          <DonutChart
-            ariaLabel={t.chartChannels}
-            centerLabel={t.total}
+      <div className="mt-4 grid gap-4 xl:grid-cols-4">
+        <Card title={t.chartAvgNight} className="xl:col-span-2">
+          <Legend
+            items={compare.map((c) => ({
+              label: propertyLabel[c.key],
+              color: PROPERTY_COLORS[c.key],
+            }))}
+          />
+          <GroupedBarChart
+            ariaLabel={t.chartAvgNight}
+            labels={monthLabels}
             format={money}
-            segments={stats.channels.map((c) => ({
-              label: c.key,
-              value: c.value,
-              color: CHANNEL_COLORS[c.key],
+            formatTick={moneyTick}
+            series={compare.map((c) => ({
+              label: propertyLabel[c.key],
+              values: c.stats.avgNight,
+              color: PROPERTY_COLORS[c.key],
             }))}
           />
         </Card>
+
+        <div className="flex flex-col gap-4">
+          <Card title={t.chartStayLength} className="flex-1">
+            <BarList format={(n) => String(n)} items={stayLengthItems} />
+          </Card>
+
+          <Card title={t.chartChannels} className="flex-1">
+            <DonutChart
+              ariaLabel={t.chartChannels}
+              centerLabel={t.total}
+              format={money}
+              segments={stats.channels.map((c) => ({
+                label: c.key,
+                value: c.value,
+                color: CHANNEL_COLORS[c.key],
+              }))}
+            />
+          </Card>
+        </div>
 
         <Card title={t.chartCategories}>
           {categoryItems.length === 0 ? (

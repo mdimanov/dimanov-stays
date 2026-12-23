@@ -2,6 +2,9 @@
 
 // Small dependency-free SVG charts that follow the app theme (light/dark).
 
+import { useRef, useState } from "react";
+import type { PointerEvent } from "react";
+
 const COLORS = {
   brand: { fill: "fill-brand", stroke: "stroke-brand", bg: "bg-brand" },
   amber: {
@@ -39,6 +42,69 @@ function niceMax(value: number, steps: number) {
   return Math.ceil(rough / magnitude) * magnitude * steps;
 }
 
+type TipRow = { label: string; value: string; color?: ChartColor };
+type TipContent = { title?: string; rows: TipRow[]; index?: number };
+type Tip = TipContent & { x: number; y: number; width: number; height: number };
+
+// Hover tooltip positioned next to the pointer, inside a `relative` container
+function useTip() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [tip, setTip] = useState<Tip | null>(null);
+
+  const show = (e: PointerEvent, content: TipContent) => {
+    const box = ref.current?.getBoundingClientRect();
+    if (!box) return;
+    setTip({
+      ...content,
+      x: e.clientX - box.left,
+      y: e.clientY - box.top,
+      width: box.width,
+      height: box.height,
+    });
+  };
+  const hide = () => setTip(null);
+
+  return { ref, tip, show, hide };
+}
+
+function Tooltip({ tip }: { tip: Tip }) {
+  const flip = tip.x > tip.width / 2;
+  const top = Math.min(Math.max(tip.y, 40), Math.max(tip.height - 40, 40));
+
+  return (
+    <div
+      role="tooltip"
+      className="pointer-events-none absolute z-10 w-64 rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-card"
+      style={{
+        left: tip.x,
+        top,
+        transform: `translate(${flip ? "calc(-100% - 12px)" : "12px"}, -50%)`,
+      }}
+    >
+      {tip.title && (
+        <p className="mb-1.5 font-semibold text-foreground">{tip.title}</p>
+      )}
+      <ul className="space-y-1">
+        {tip.rows.map((row) => (
+          <li
+            key={row.label}
+            className="flex items-center justify-between gap-4"
+          >
+            <span className="flex items-center gap-1.5 whitespace-nowrap text-muted">
+              {row.color && (
+                <span
+                  className={`h-2 w-2 rounded-full ${COLORS[row.color].bg}`}
+                />
+              )}
+              {row.label}
+            </span>
+            <span className="font-semibold text-foreground">{row.value}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 export function Legend({
   items,
 }: {
@@ -71,6 +137,7 @@ type AxisChartProps = {
   labels: string[];
   series: Series[];
   format: (n: number) => string;
+  formatTick?: (n: number) => string;
   ariaLabel: string;
 };
 
@@ -116,8 +183,10 @@ export function GroupedBarChart({
   labels,
   series,
   format,
+  formatTick,
   ariaLabel,
 }: AxisChartProps) {
+  const { ref, tip, show, hide } = useTip();
   const max = niceMax(Math.max(...series.flatMap((s) => s.values)), 4);
   const groupW = INNER_W / labels.length;
   const barW = Math.min(18, (groupW * 0.7) / series.length);
@@ -125,42 +194,75 @@ export function GroupedBarChart({
 
   return (
     <div className="overflow-x-auto">
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        role="img"
-        aria-label={ariaLabel}
-        className="h-auto w-full min-w-120"
-      >
-        <Grid max={max} y={y} formatTick={compact} />
-        {labels.map((label, i) => {
-          const center = LEFT + i * groupW + groupW / 2;
-          return (
-            <g key={label}>
-              {series.map((s, j) => (
-                <rect
-                  key={s.label}
-                  x={center - (series.length * barW) / 2 + j * barW}
-                  y={y(s.values[i])}
-                  width={barW - 2}
-                  height={TOP + INNER_H - y(s.values[i])}
-                  rx={2}
-                  className={COLORS[s.color].fill}
+      <div ref={ref} className="relative min-w-120">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          role="img"
+          aria-label={ariaLabel}
+          className="h-auto w-full"
+        >
+          <Grid max={max} y={y} formatTick={formatTick ?? compact} />
+          {labels.map((label, i) => {
+            const center = LEFT + i * groupW + groupW / 2;
+            return (
+              <g key={label}>
+                {tip?.index === i && (
+                  <rect
+                    x={LEFT + i * groupW}
+                    y={TOP}
+                    width={groupW}
+                    height={INNER_H}
+                    rx={4}
+                    className="fill-foreground/5"
+                  />
+                )}
+                {series.map((s, j) => (
+                  <rect
+                    key={s.label}
+                    x={center - (series.length * barW) / 2 + j * barW}
+                    y={y(s.values[i])}
+                    width={barW - 2}
+                    height={TOP + INNER_H - y(s.values[i])}
+                    rx={2}
+                    className={COLORS[s.color].fill}
+                  />
+                ))}
+                <text
+                  x={center}
+                  y={H - 8}
+                  textAnchor="middle"
+                  className="fill-muted text-[10px]"
                 >
-                  <title>{`${label} · ${s.label}: ${format(s.values[i])}`}</title>
-                </rect>
-              ))}
-              <text
-                x={center}
-                y={H - 8}
-                textAnchor="middle"
-                className="fill-muted text-[10px]"
-              >
-                {label}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+                  {label}
+                </text>
+              </g>
+            );
+          })}
+          {labels.map((label, i) => (
+            <rect
+              key={label}
+              x={LEFT + i * groupW}
+              y={TOP}
+              width={groupW}
+              height={INNER_H + BOTTOM}
+              className="fill-transparent"
+              onPointerMove={(e) =>
+                show(e, {
+                  index: i,
+                  title: label,
+                  rows: series.map((s) => ({
+                    label: s.label,
+                    value: format(s.values[i]),
+                    color: s.color,
+                  })),
+                })
+              }
+              onPointerLeave={hide}
+            />
+          ))}
+        </svg>
+        {tip && <Tooltip tip={tip} />}
+      </div>
     </div>
   );
 }
@@ -172,6 +274,7 @@ export function LineChart({
   format,
   ariaLabel,
 }: AxisChartProps) {
+  const { ref, tip, show, hide } = useTip();
   const max = 100;
   const step = INNER_W / labels.length;
   const x = (i: number) => LEFT + i * step + step / 2;
@@ -179,52 +282,84 @@ export function LineChart({
 
   return (
     <div className="overflow-x-auto">
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        role="img"
-        aria-label={ariaLabel}
-        className="h-auto w-full min-w-120"
-      >
-        <Grid max={max} y={y} formatTick={(n) => `${n}%`} />
-        {labels.map((label, i) => (
-          <text
-            key={label}
-            x={x(i)}
-            y={H - 8}
-            textAnchor="middle"
-            className="fill-muted text-[10px]"
-          >
-            {label}
-          </text>
-        ))}
-        {series.map((s) => (
-          <g key={s.label}>
-            <polyline
-              fill="none"
-              strokeWidth={2.5}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}
-              className={COLORS[s.color].stroke}
+      <div ref={ref} className="relative min-w-120">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          role="img"
+          aria-label={ariaLabel}
+          className="h-auto w-full"
+        >
+          <Grid max={max} y={y} formatTick={(n) => `${n}%`} />
+          {tip?.index !== undefined && (
+            <rect
+              x={LEFT + tip.index * step}
+              y={TOP}
+              width={step}
+              height={INNER_H}
+              rx={4}
+              className="fill-foreground/5"
             />
-            {s.values.map((v, i) => (
-              <circle
-                key={labels[i]}
-                cx={x(i)}
-                cy={y(v)}
-                r={3.5}
-                className={COLORS[s.color].fill}
-              >
-                <title>{`${labels[i]} · ${s.label}: ${format(v)}`}</title>
-              </circle>
-            ))}
-          </g>
-        ))}
-      </svg>
+          )}
+          {labels.map((label, i) => (
+            <text
+              key={label}
+              x={x(i)}
+              y={H - 8}
+              textAnchor="middle"
+              className="fill-muted text-[10px]"
+            >
+              {label}
+            </text>
+          ))}
+          {series.map((s) => (
+            <g key={s.label}>
+              <polyline
+                fill="none"
+                strokeWidth={2.5}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}
+                className={COLORS[s.color].stroke}
+              />
+              {s.values.map((v, i) => (
+                <circle
+                  key={labels[i]}
+                  cx={x(i)}
+                  cy={y(v)}
+                  r={tip?.index === i ? 5 : 3.5}
+                  className={COLORS[s.color].fill}
+                />
+              ))}
+            </g>
+          ))}
+          {labels.map((label, i) => (
+            <rect
+              key={label}
+              x={LEFT + i * step}
+              y={TOP}
+              width={step}
+              height={INNER_H + BOTTOM}
+              className="fill-transparent"
+              onPointerMove={(e) =>
+                show(e, {
+                  index: i,
+                  title: label,
+                  rows: series.map((s) => ({
+                    label: s.label,
+                    value: format(s.values[i]),
+                    color: s.color,
+                  })),
+                })
+              }
+              onPointerLeave={hide}
+            />
+          ))}
+        </svg>
+        {tip && <Tooltip tip={tip} />}
+      </div>
     </div>
   );
 }
-
 type Segment = { label: string; value: number; color: ChartColor };
 
 export function DonutChart({
@@ -241,6 +376,7 @@ export function DonutChart({
   const R = 42;
   const C = 2 * Math.PI * R;
   const total = segments.reduce((s, x) => s + x.value, 0);
+  const { ref, tip, show, hide } = useTip();
 
   const arcs = segments.reduce<(Segment & { len: number; start: number })[]>(
     (acc, s) => {
@@ -256,7 +392,10 @@ export function DonutChart({
   );
 
   return (
-    <div className="flex flex-col items-center gap-5 sm:flex-row xl:flex-col 2xl:flex-row">
+    <div
+      ref={ref}
+      className="relative flex flex-col items-center gap-5 sm:flex-row xl:flex-col 2xl:flex-row"
+    >
       <div className="relative h-40 w-40 shrink-0">
         <svg
           viewBox="0 0 120 120"
@@ -283,9 +422,20 @@ export function DonutChart({
               strokeDasharray={`${a.len} ${C - a.len}`}
               strokeDashoffset={-a.start}
               className={COLORS[a.color].stroke}
-            >
-              <title>{`${a.label}: ${format(a.value)}`}</title>
-            </circle>
+              onPointerMove={(e) =>
+                show(e, {
+                  title: a.label,
+                  rows: [
+                    {
+                      label: `${total ? Math.round((a.value / total) * 100) : 0}%`,
+                      value: format(a.value),
+                      color: a.color,
+                    },
+                  ],
+                })
+              }
+              onPointerLeave={hide}
+            />
           ))}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -299,19 +449,20 @@ export function DonutChart({
       <ul className="w-full space-y-2 text-sm">
         {segments.map((s) => (
           <li key={s.label} className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-2 text-foreground">
+            <span className="flex min-w-0 items-center gap-2 text-foreground">
               <span
                 className={`h-2.5 w-2.5 rounded-full ${COLORS[s.color].bg}`}
               />
               {s.label}
             </span>
-            <span className="text-muted">
+            <span className="shrink-0 whitespace-nowrap text-muted">
               {format(s.value)} ·{" "}
               {total ? Math.round((s.value / total) * 100) : 0}%
             </span>
           </li>
         ))}
       </ul>
+      {tip && <Tooltip tip={tip} />}
     </div>
   );
 }

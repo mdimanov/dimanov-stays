@@ -5,6 +5,7 @@ import {
   EARNINGS_DESCRIPTIONS,
   EARNINGS_MONTHS,
   EARNINGS_PROPERTIES,
+  nightlyRate,
   type Earning,
 } from "@/lib/earnings";
 import { EXPENSE_CATEGORIES, type Expense } from "@/lib/expenses";
@@ -114,6 +115,8 @@ export function computeStats(
   const earningsByMonth = new Array<number>(12).fill(0);
   const expensesByMonth = new Array<number>(12).fill(0);
   const nightsByMonth = new Array<number>(12).fill(0);
+  const rateSumByMonth = new Array<number>(12).fill(0);
+  const rateCountByMonth = new Array<number>(12).fill(0);
   const channelTotals = new Map<string, number>();
   const categoryTotals = new Map<string, number>();
 
@@ -124,6 +127,14 @@ export function computeStats(
     if (when?.year === year) {
       const amount = e.amount ?? 0;
       earningsByMonth[when.month] += amount;
+
+      // Net nightly rate of the booking (amount / nights), averaged per month below
+      const rateYear = yearFor(e.date, when.month, thisYear);
+      const rate = nightlyRate(e.amount, calcNights(e.period, rateYear));
+      if (rate !== null) {
+        rateSumByMonth[when.month] += rate;
+        rateCountByMonth[when.month] += 1;
+      }
       channelTotals.set(
         e.description,
         (channelTotals.get(e.description) ?? 0) + amount,
@@ -177,6 +188,10 @@ export function computeStats(
     earnings: earningsByMonth,
     expenses: expensesByMonth,
     occupancy,
+    // Net average price per night of the bookings made in each month (0 when none)
+    avgNight: rateSumByMonth.map((sum, i) =>
+      rateCountByMonth[i] ? sum / rateCountByMonth[i] : 0,
+    ),
     // Months that have any earnings or expenses
     active: earningsByMonth.map((v, i) => v !== 0 || expensesByMonth[i] !== 0),
     channels: CHANNEL_KEYS.map((key) => ({

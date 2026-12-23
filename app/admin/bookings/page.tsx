@@ -358,23 +358,33 @@ export default function BookingsPage() {
         )}
 
         <div className="mt-auto pt-4">
-          <div className="grid grid-cols-2 gap-3 border-t border-line pt-4">
-            <div>
+          <div className="flex items-stretch justify-between gap-3 border-t border-line pt-4">
+            <div className="min-w-0">
               <p className="inline-flex items-center gap-1.5 text-xs text-muted">
-                <BanknotesIcon className="h-4 w-4" aria-hidden />
+                <BanknotesIcon className="h-4 w-4 shrink-0" aria-hidden />
                 {t.bookingRevenue}
               </p>
-              <p className="mt-0.5 text-lg font-bold text-foreground">
+              <p className="mt-0.5 text-base font-bold text-foreground">
                 {money(b.revenue)}
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="inline-flex items-center gap-1.5 text-xs text-muted">
-                <ReceiptPercentIcon className="h-4 w-4" aria-hidden />
+                <ReceiptPercentIcon className="h-4 w-4 shrink-0" aria-hidden />
                 {t.bookingCommission}
               </p>
-              <p className="mt-0.5 text-lg font-bold text-foreground">
+              <p className="mt-0.5 text-base font-bold text-foreground">
                 {money(b.commission)}
+              </p>
+            </div>
+            <div className="w-px self-stretch bg-line" aria-hidden />
+            <div className="min-w-0">
+              <p className="inline-flex items-center gap-1.5 text-xs text-muted">
+                <MoonIcon className="h-4 w-4 shrink-0" aria-hidden />
+                {t.bookingAvgNight}
+              </p>
+              <p className="mt-0.5 text-base font-bold text-foreground">
+                {nights > 0 ? money((b.revenue - b.commission) / nights) : "–"}
               </p>
             </div>
           </div>
