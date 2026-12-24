@@ -568,6 +568,7 @@ export default function DashboardPage() {
           />
           <GroupedBarChart
             ariaLabel={t.chartAvgNight}
+            avgLine
             labels={monthLabels}
             format={money}
             formatTick={moneyTick}

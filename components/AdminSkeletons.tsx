@@ -109,6 +109,15 @@ export function DashboardSkeleton() {
   );
 }
 
+export function CheckinSkeleton() {
+  return (
+    <LoadingRegion>
+      <Skeleton className="h-80 w-full rounded-2xl" />
+      <Skeleton className="mt-4 h-10 w-28 rounded-xl" />
+    </LoadingRegion>
+  );
+}
+
 export function BookingsSkeleton() {
   return (
     <LoadingRegion>

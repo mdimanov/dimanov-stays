@@ -2,7 +2,7 @@
 
 // Small dependency-free SVG charts that follow the app theme (light/dark).
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 
 const COLORS = {
@@ -46,12 +46,26 @@ type TipRow = { label: string; value: string; color?: ChartColor };
 type TipContent = { title?: string; rows: TipRow[]; index?: number };
 type Tip = TipContent & { x: number; y: number; width: number; height: number };
 
-// Hover tooltip positioned next to the pointer, inside a `relative` container
+// Tooltip shown on hover (mouse) or on click/tap, positioned next to the pointer
+// inside a `relative` container; a tap outside the chart dismisses it
 function useTip() {
   const ref = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<Tip | null>(null);
+  const isOpen = tip !== null;
 
-  const show = (e: PointerEvent, content: TipContent) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onOutside = (e: globalThis.PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setTip(null);
+    };
+    document.addEventListener("pointerdown", onOutside);
+    return () => document.removeEventListener("pointerdown", onOutside);
+  }, [isOpen]);
+
+  const show = (
+    e: { clientX: number; clientY: number },
+    content: TipContent,
+  ) => {
     const box = ref.current?.getBoundingClientRect();
     if (!box) return;
     setTip({
@@ -64,7 +78,18 @@ function useTip() {
   };
   const hide = () => setTip(null);
 
-  return { ref, tip, show, hide };
+  // Touch has no hover, so it only reacts to taps
+  const bind = (content: TipContent) => ({
+    onPointerMove: (e: PointerEvent) => {
+      if (e.pointerType !== "touch") show(e, content);
+    },
+    onPointerLeave: (e: PointerEvent) => {
+      if (e.pointerType !== "touch") hide();
+    },
+    onClick: (e: { clientX: number; clientY: number }) => show(e, content),
+  });
+
+  return { ref, tip, bind };
 }
 
 function Tooltip({ tip }: { tip: Tip }) {
@@ -139,6 +164,8 @@ type AxisChartProps = {
   format: (n: number) => string;
   formatTick?: (n: number) => string;
   ariaLabel: string;
+  // Draws a dashed average line per series (months without a value are skipped)
+  avgLine?: boolean;
 };
 
 function Grid({
@@ -185,9 +212,16 @@ export function GroupedBarChart({
   format,
   formatTick,
   ariaLabel,
+  avgLine,
 }: AxisChartProps) {
-  const { ref, tip, show, hide } = useTip();
+  const { ref, tip, bind } = useTip();
   const max = niceMax(Math.max(...series.flatMap((s) => s.values)), 4);
+  const averages = series.map((s) => {
+    const present = s.values.filter((v) => v > 0);
+    return present.length
+      ? present.reduce((a, b) => a + b, 0) / present.length
+      : null;
+  });
   const groupW = INNER_W / labels.length;
   const barW = Math.min(18, (groupW * 0.7) / series.length);
   const y = (v: number) => TOP + INNER_H - (v / max) * INNER_H;
@@ -238,6 +272,23 @@ export function GroupedBarChart({
               </g>
             );
           })}
+          {avgLine &&
+            series.map((s, j) => {
+              const avg = averages[j];
+              if (avg === null) return null;
+              return (
+                <line
+                  key={s.label}
+                  x1={LEFT}
+                  x2={W - RIGHT}
+                  y1={y(avg)}
+                  y2={y(avg)}
+                  strokeWidth={2}
+                  strokeDasharray="6 4"
+                  className={`${COLORS[s.color].stroke} pointer-events-none`}
+                />
+              );
+            })}
           {labels.map((label, i) => (
             <rect
               key={label}
@@ -246,18 +297,15 @@ export function GroupedBarChart({
               width={groupW}
               height={INNER_H + BOTTOM}
               className="fill-transparent"
-              onPointerMove={(e) =>
-                show(e, {
-                  index: i,
-                  title: label,
-                  rows: series.map((s) => ({
-                    label: s.label,
-                    value: format(s.values[i]),
-                    color: s.color,
-                  })),
-                })
-              }
-              onPointerLeave={hide}
+              {...bind({
+                index: i,
+                title: label,
+                rows: series.map((s) => ({
+                  label: s.label,
+                  value: format(s.values[i]),
+                  color: s.color,
+                })),
+              })}
             />
           ))}
         </svg>
@@ -274,7 +322,7 @@ export function LineChart({
   format,
   ariaLabel,
 }: AxisChartProps) {
-  const { ref, tip, show, hide } = useTip();
+  const { ref, tip, bind } = useTip();
   const max = 100;
   const step = INNER_W / labels.length;
   const x = (i: number) => LEFT + i * step + step / 2;
@@ -340,18 +388,15 @@ export function LineChart({
               width={step}
               height={INNER_H + BOTTOM}
               className="fill-transparent"
-              onPointerMove={(e) =>
-                show(e, {
-                  index: i,
-                  title: label,
-                  rows: series.map((s) => ({
-                    label: s.label,
-                    value: format(s.values[i]),
-                    color: s.color,
-                  })),
-                })
-              }
-              onPointerLeave={hide}
+              {...bind({
+                index: i,
+                title: label,
+                rows: series.map((s) => ({
+                  label: s.label,
+                  value: format(s.values[i]),
+                  color: s.color,
+                })),
+              })}
             />
           ))}
         </svg>
@@ -376,7 +421,7 @@ export function DonutChart({
   const R = 42;
   const C = 2 * Math.PI * R;
   const total = segments.reduce((s, x) => s + x.value, 0);
-  const { ref, tip, show, hide } = useTip();
+  const { ref, tip, bind } = useTip();
 
   const arcs = segments.reduce<(Segment & { len: number; start: number })[]>(
     (acc, s) => {
@@ -422,19 +467,16 @@ export function DonutChart({
               strokeDasharray={`${a.len} ${C - a.len}`}
               strokeDashoffset={-a.start}
               className={COLORS[a.color].stroke}
-              onPointerMove={(e) =>
-                show(e, {
-                  title: a.label,
-                  rows: [
-                    {
-                      label: `${total ? Math.round((a.value / total) * 100) : 0}%`,
-                      value: format(a.value),
-                      color: a.color,
-                    },
-                  ],
-                })
-              }
-              onPointerLeave={hide}
+              {...bind({
+                title: a.label,
+                rows: [
+                  {
+                    label: `${total ? Math.round((a.value / total) * 100) : 0}%`,
+                    value: format(a.value),
+                    color: a.color,
+                  },
+                ],
+              })}
             />
           ))}
         </svg>

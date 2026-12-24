@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CheckIcon } from "@heroicons/react/24/solid";
 import { useAdminAccessCode } from "@/app/admin/AdminContext";
 import { useAdminT } from "@/app/admin/translations";
+import { CheckinSkeleton } from "@/components/AdminSkeletons";
 import { Apartment, type Lang } from "@/app/types";
 import { CHECKIN_TEXT_MAX, type CheckinInfo } from "@/lib/checkin";
 
@@ -157,7 +158,7 @@ export default function CheckinPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-muted">{t.loading}</p>
+        <CheckinSkeleton />
       ) : (
         <>
           <label htmlFor="checkin-text" className="sr-only">
