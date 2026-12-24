@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { hasGuestsAccess } from "@/lib/guestsAccess";
-import { isApartment, parseSections } from "@/lib/checkin";
+import {
+  isApartment,
+  parseAddress,
+  parseLocation,
+  parseSections,
+} from "@/lib/checkin";
 import { getCheckinInfo, saveCheckinInfo } from "@/lib/checkinStore";
 
 // Admin only: both languages of one apartment, for editing
@@ -47,7 +52,9 @@ export async function PUT(req: NextRequest) {
 
   const bg = parseSections(body.bg);
   const en = parseSections(body.en);
-  if (!bg || !en) {
+  const address = parseAddress(body.address);
+  const location = parseLocation(body.location);
+  if (!bg || !en || !address || location === null) {
     return NextResponse.json(
       { error: "Invalid check-in information" },
       { status: 400 },
@@ -55,8 +62,8 @@ export async function PUT(req: NextRequest) {
   }
 
   try {
-    await saveCheckinInfo(apartment, { bg, en });
-    return NextResponse.json({ bg, en });
+    await saveCheckinInfo(apartment, { bg, en, address, location });
+    return NextResponse.json({ bg, en, address, location });
   } catch (err) {
     console.error("Firestore Admin Error:", err);
     return NextResponse.json(

@@ -89,6 +89,19 @@ const bg = {
   checkinHint:
     "Показва се на страницата „Благодарим Ви“ и се изпраща по имейл на госта след попълване на формата. Съдържанието е отделно за всеки апартамент и език.",
   checkinText: "Текст",
+  checkinBold: "Удебелен",
+  checkinItalic: "Курсив",
+  checkinHeading1: "Заглавие 1",
+  checkinHeading2: "Заглавие 2",
+  checkinHeading3: "Заглавие 3",
+  checkinList: "Списък",
+  checkinPreview: "Преглед",
+  checkinAddress: "Адрес на имота",
+  checkinLocation: "Локация на имота (координати)",
+  checkinLocationHint:
+    "Дължина и ширина, напр. 42.5027747294197, 27.4715826900962. Гостите получават връзка към навигация в Google Maps.",
+  checkinLocationInvalid:
+    "Невалидни координати. Използвайте формат ширина, дължина.",
   checkinSavedTitle: "Запазено",
   checkinSavedMessage: "Информацията за настаняване беше запазена успешно.",
   checkinOk: "Добре",
@@ -321,6 +334,19 @@ const en: typeof bg = {
   checkinHint:
     "Shown on the thank-you page and emailed to the guest after the form is submitted. The content is separate for each apartment and language.",
   checkinText: "Text",
+  checkinBold: "Bold",
+  checkinItalic: "Italic",
+  checkinHeading1: "Heading 1",
+  checkinHeading2: "Heading 2",
+  checkinHeading3: "Heading 3",
+  checkinList: "List",
+  checkinPreview: "Preview",
+  checkinAddress: "Property address",
+  checkinLocation: "Property location (coordinates)",
+  checkinLocationHint:
+    "Latitude and longitude, e.g. 42.5027747294197, 27.4715826900962. Guests get a Google Maps directions link.",
+  checkinLocationInvalid:
+    "Invalid coordinates. Use the format latitude, longitude.",
   checkinSavedTitle: "Saved",
   checkinSavedMessage: "The check-in information was saved successfully.",
   checkinOk: "OK",

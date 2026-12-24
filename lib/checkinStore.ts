@@ -1,6 +1,11 @@
 import { db } from "@/lib/firebaseAdmin";
 import type { Apartment } from "@/app/types";
-import { type CheckinInfo, parseSections } from "@/lib/checkin";
+import {
+  type CheckinInfo,
+  parseAddress,
+  parseLocation,
+  parseSections,
+} from "@/lib/checkin";
 
 const collection = () => db.collection("checkinInfo");
 
@@ -11,6 +16,8 @@ export async function getCheckinInfo(
   return {
     bg: parseSections(data?.bg) ?? [],
     en: parseSections(data?.en) ?? [],
+    address: parseAddress(data?.address) ?? { bg: "", en: "" },
+    location: parseLocation(data?.location) ?? "",
   };
 }
 

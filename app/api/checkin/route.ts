@@ -1,10 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  APARTMENT_NAMES,
-  isApartment,
-  isEmail,
-  isLang,
-} from "@/lib/checkin";
+import { APARTMENT_NAMES, isApartment, isEmail, isLang } from "@/lib/checkin";
 import { getCheckinInfo } from "@/lib/checkinStore";
 import { isEmailConfigured, sendCheckinEmail } from "@/lib/email";
 
@@ -35,7 +30,11 @@ export async function GET(req: NextRequest) {
 
   try {
     const info = await getCheckinInfo(apartment);
-    return NextResponse.json({ sections: info[lang] });
+    return NextResponse.json({
+      sections: info[lang],
+      address: info.address[lang],
+      location: info.location,
+    });
   } catch (err) {
     console.error("Firestore Admin Error:", err);
     return NextResponse.json(
@@ -61,7 +60,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
   if (isRateLimited(ip)) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
@@ -74,8 +74,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const sections = (await getCheckinInfo(apartment))[lang];
-    if (sections.length === 0) {
+    const info = await getCheckinInfo(apartment);
+    const sections = info[lang];
+    const address = info.address[lang];
+    if (sections.length === 0 && !address && !info.location) {
       return NextResponse.json({ sent: false });
     }
 
@@ -84,6 +86,8 @@ export async function POST(req: NextRequest) {
       lang,
       apartmentName: APARTMENT_NAMES[apartment][lang],
       sections,
+      address,
+      location: info.location,
     });
     return NextResponse.json({ sent: true });
   } catch (err) {
