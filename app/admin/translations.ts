@@ -87,7 +87,7 @@ const bg = {
   checkin: "Настаняване",
   checkinTitle: "Информация за настаняване",
   checkinHint:
-    "Показва се на страницата „Благодарим Ви“ и се изпраща по имейл на госта след попълване на формата. Съдържанието е отделно за всеки апартамент и език.",
+    "Показва се на началната страница след попълване на формата и се изпраща по имейл на госта. Съдържанието е отделно за всеки апартамент и език.",
   checkinText: "Текст",
   checkinBold: "Удебелен",
   checkinItalic: "Курсив",
@@ -332,7 +332,7 @@ const en: typeof bg = {
   checkin: "Check-in",
   checkinTitle: "Check-in information",
   checkinHint:
-    "Shown on the thank-you page and emailed to the guest after the form is submitted. The content is separate for each apartment and language.",
+    "Shown on the welcome page and emailed to the guest after the form is submitted. The content is separate for each apartment and language.",
   checkinText: "Text",
   checkinBold: "Bold",
   checkinItalic: "Italic",

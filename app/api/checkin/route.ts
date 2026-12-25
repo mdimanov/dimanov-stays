@@ -19,7 +19,7 @@ function isRateLimited(ip: string): boolean {
   return limited;
 }
 
-// Public: the check-in information shown on the thank-you page
+// Public: the check-in information shown on the welcome page
 export async function GET(req: NextRequest) {
   const apartment = req.nextUrl.searchParams.get("apartment");
   const lang = req.nextUrl.searchParams.get("lang");

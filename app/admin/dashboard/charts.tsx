@@ -226,6 +226,35 @@ export function GroupedBarChart({
   const barW = Math.min(18, (groupW * 0.7) / series.length);
   const y = (v: number) => TOP + INNER_H - (v / max) * INNER_H;
 
+  // Value tags on the vertical axis, nudged apart when the averages are close
+  const TAG_H = 14;
+  const avgTags = avgLine
+    ? series
+        .flatMap((s, j) =>
+          averages[j] === null
+            ? []
+            : [
+                {
+                  color: s.color,
+                  text: format(averages[j]),
+                  y: y(averages[j]),
+                },
+              ],
+        )
+        .sort((a, b) => a.y - b.y)
+        .reduce<{ color: ChartColor; text: string; y: number }[]>(
+          (acc, tag) => {
+            const prev = acc[acc.length - 1];
+            acc.push({
+              ...tag,
+              y: prev ? Math.max(tag.y, prev.y + TAG_H + 1) : tag.y,
+            });
+            return acc;
+          },
+          [],
+        )
+    : [];
+
   return (
     <div className="overflow-x-auto">
       <div ref={ref} className="relative min-w-120">
@@ -289,6 +318,29 @@ export function GroupedBarChart({
                 />
               );
             })}
+          {avgTags.map((tag) => {
+            const width = tag.text.length * 6 + 8;
+            return (
+              <g key={tag.color} className="pointer-events-none">
+                <rect
+                  x={Math.max(0, LEFT - width)}
+                  y={tag.y - TAG_H / 2}
+                  width={Math.min(width, LEFT)}
+                  height={TAG_H}
+                  rx={3}
+                  className={COLORS[tag.color].fill}
+                />
+                <text
+                  x={LEFT - 4}
+                  y={tag.y + 3.5}
+                  textAnchor="end"
+                  className="fill-white text-[10px] font-semibold"
+                >
+                  {tag.text}
+                </text>
+              </g>
+            );
+          })}
           {labels.map((label, i) => (
             <rect
               key={label}

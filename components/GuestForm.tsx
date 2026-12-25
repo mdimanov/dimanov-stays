@@ -5,6 +5,7 @@ import { EMAIL_MAX, EMAIL_PATTERN } from "@/lib/checkin";
 import { FormEvent, useState } from "react";
 import { ArrowRightIcon, CheckIcon } from "@heroicons/react/24/solid";
 import { useRouter } from "next/navigation";
+import { markRegistered } from "@/lib/registered";
 
 const inputClass =
   "w-full rounded-xl border border-line bg-brand-soft text-foreground placeholder:text-muted p-3.5 focus:border-foreground focus:ring-2 focus:ring-brand/30 focus:outline-none transition";
@@ -95,7 +96,7 @@ export default function GuestForm({
         setValid({ lang, ok: false });
         setLoading(false);
       } else {
-        // Last guest: email the check-in information, then show it on the thank-you page
+        // Last guest: email the check-in information, then show it on the welcome page
         let emailSent = false;
         try {
           const emailRes = await fetch("/api/checkin", {
@@ -116,7 +117,8 @@ export default function GuestForm({
           apartment,
           emailSent: emailSent ? "1" : "0",
         });
-        router.push(`/thank-you?${params.toString()}`);
+        router.push(`/?${params.toString()}`);
+        markRegistered(apartment);
       }
     } else {
       alert(
